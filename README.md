@@ -7,6 +7,31 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Demo seed data
+
+After configuring your local database and running `php artisan migrate`, run:
+
+```sh
+php artisan db:seed
+```
+
+The demo store includes seller users (`owner@example.com`, `operations@example.com`,
+`analyst@example.com`), all with the development password `password`. These are
+`SellerUser` records. Use these sample credentials only in a development database.
+
+Each of the 12 domain tables has its own seeder, called in dependency order by
+`DatabaseSeeder`. The seeders include all seven return statuses with items, pending/completed/failed
+refunds, all four exchange statuses, workflow history, notifications, and support
+tickets with messages. Running the seeders again fills missing sample records
+without duplicating them or resetting existing records. The default seeding runs
+inside a database transaction.
+
+Validate the fixtures using an isolated in-memory SQLite database:
+
+```sh
+php artisan test --filter=ReturnsPortalSeederTest
+```
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
