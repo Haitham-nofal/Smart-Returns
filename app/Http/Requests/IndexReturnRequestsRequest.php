@@ -15,7 +15,14 @@ class IndexReturnRequestsRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->seller?->status === 'active';
+    }
+
+    protected function failedAuthorization(): void
+    {
+        throw new HttpResponseException(
+            $this->errorResponse('Your seller account is not active.', statusCode: 403)
+        );
     }
 
     public function rules(): array

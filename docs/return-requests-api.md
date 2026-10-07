@@ -90,8 +90,11 @@ exceptions retain the application's existing exception handling.
 ## Code walkthrough
 
 1. `routes/api.php` registers the URL and session/authentication middleware.
-2. `AuthenticateSeller` resolves the seller user and checks the store is active.
-3. `IndexReturnRequestsRequest` validates filters before running the controller.
+2. Laravel's built-in `auth:seller` middleware resolves the seller user; no custom
+   authentication middleware is used. API authentication failures are rendered as
+   JSON by the exception configuration in `bootstrap/app.php`.
+3. `IndexReturnRequestsRequest` authorizes active stores and validates filters
+   before running the controller.
 4. `ReturnRequestController::index` queries that user's seller relationship,
    eager-loads items to avoid a separate query per return, and paginates results.
 5. `ReturnRequestResource` and `ReturnItemResource` explicitly select output fields.
