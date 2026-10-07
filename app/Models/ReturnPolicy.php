@@ -17,6 +17,12 @@ class ReturnPolicy extends Model
         'seller_id', 'version', 'return_days', 'refund_days', 'conditions',
         'shipping_payer_rule', 'exchange_allowed', 'policy_text_ar', 'policy_text_en',
         'effective_from',
+        'return_policy_file_url',
+        'return_period_file_url',
+        'conditions_file_url',
+        'shipping_policy_file_url',
+        'refund_policy_file_url',
+        'exchange_policy_file_url',
     ];
 
     protected $casts = ['conditions' => 'array', 'exchange_allowed' => 'boolean', 'effective_from' => 'datetime'];
