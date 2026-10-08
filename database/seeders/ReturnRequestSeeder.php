@@ -18,6 +18,7 @@ class ReturnRequestSeeder extends Seeder
                 'seller_id' => $seller->id,
                 'policy_id' => $policy->id,
                 'order_id' => 8965445534,
+                'order_date' => now()->subDays(10),
                 'buyer_id' => 12001,
                 'status' => ReturnRequest::STATUS_PENDING,
                 'reason_code' => 'customer_changed_mind',
@@ -34,6 +35,7 @@ class ReturnRequestSeeder extends Seeder
                 'seller_id' => $seller->id,
                 'policy_id' => $policy->id,
                 'order_id' => 8965445535,
+                'order_date' => now()->subDays(7),
                 'buyer_id' => 12002,
                 'status' => ReturnRequest::STATUS_REFUNDED,
                 'reason_code' => 'product_defect',
@@ -57,6 +59,7 @@ class ReturnRequestSeeder extends Seeder
             $return = $seller->returnRequests()->firstOrCreate(['rma_no' => 'RMA-DEMO-'.$number], [
                 'policy_id' => $policy->id,
                 'order_id' => 8965444533 + $number,
+                'order_date' => now()->subDays(($number % 8) + 3),
                 'buyer_id' => 11000 + $number,
                 'status' => $status,
                 'reason_code' => 'customer_changed_mind',

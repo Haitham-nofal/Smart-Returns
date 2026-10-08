@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
             $this->call([
                 SellerSeeder::class,
                 SellerUserSeeder::class,
+                CustomerSeeder::class,
                 ReturnPolicySeeder::class,
                 ReturnRequestSeeder::class,
                 ReturnItemSeeder::class,
