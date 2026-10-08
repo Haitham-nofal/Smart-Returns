@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\OverviewController;
 use App\Http\Controllers\Api\SettingsController;
 use Illuminate\Http\Request;
+use App\Http\Controllers\Api\ReturnRequestController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/user', function (Request $request) {
@@ -11,3 +12,5 @@ Route::get('/user', function (Request $request) {
 
 Route::get('/overview',[OverviewController::class, 'getOverview']);
 Route::get('settings/return-policies',[SettingsController::class, 'show']);
+
+ Route::get('/return-requests', [ReturnRequestController::class, 'index'])->name('api.return-requests.index');

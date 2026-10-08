@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\SellerUser;
+use App\Models\User;
+
 return [
 
     /*
@@ -36,6 +39,10 @@ return [
     */
 
     'guards' => [
+        'seller' => [
+            'driver' => 'session',
+            'provider' => 'seller_users',
+        ],
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
@@ -60,9 +67,13 @@ return [
     */
 
     'providers' => [
+        'seller_users' => [
+            'driver' => 'eloquent',
+            'model' => SellerUser::class,
+        ],
         'users' => [
             'driver' => 'eloquent',
-            'model' => env('AUTH_MODEL', App\Models\User::class),
+            'model' => env('AUTH_MODEL', User::class),
         ],
 
         // 'users' => [
