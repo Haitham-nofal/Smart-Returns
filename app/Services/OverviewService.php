@@ -87,7 +87,7 @@ class OverviewService
 return [
     'summary' => [
         'total_returns'    => (int) $total_returns,
-        'return_rate'     => $return_rate . '%',
+        'return_rate'     => $return_rate,
         'approved_returns' => (int) $approvedReturns,
         'rejected_returns' => (int) ($summary->rejected_returns ?? 0),
         'pending_returns'  => (int) ($summary->pending_returns ?? 0),

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\OverviewRequest;
 use App\Services\OverviewService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -18,11 +19,12 @@ class OverviewController extends Controller
         $this->overviewService = $overviewService;
     }
 
-    public function getOverview(Request $request): JsonResponse
+    public function getOverview(OverviewRequest $request): JsonResponse
     {
+        $validated = $request->validated();
         $sellerId = $request->user()->seller_id ??  1;
-        $dateFrom = $request->query('date_from');
-        $dateTo   = $request->query('date_to');
+       $dateFrom = $validated['date_from'] ?? null;
+    $dateTo   = $validated['date_to'] ?? null;
 
         $data=$this->overviewService->getOverview($sellerId, $dateFrom, $dateTo);
         return $this->successResponse($data,"retrieved successfully ");

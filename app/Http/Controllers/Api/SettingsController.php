@@ -8,6 +8,7 @@ use App\Traits\ApiResponse;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
 class SettingsController extends Controller
@@ -34,6 +35,10 @@ $documentsMap = [
             'shipping_policy_file_url' => ['view' => 'pdf.shipping_policy', 'name' => 'shipping-policy'],
         ];
 
+
+        $lockKey = "generate_pdfs_seller_{$sellerId}_v{$policy->version}";
+
+        Cache::lock($lockKey, 10)->get(function () use ($policy, $documentsMap, $sellerId) {
         $updates = [];
 
         foreach ($documentsMap as $column => $info) {
@@ -46,6 +51,7 @@ $documentsMap = [
 
                 $fileUrl = asset("storage/{$fileName}");
                 $updates[$column] = $fileUrl;
+                
 
                 // تحديث الكائن الحالي ليقرأ الرابط الجديد مباشرة في الـ Response
                 $policy->$column = $fileUrl;
@@ -56,7 +62,7 @@ $documentsMap = [
         if (!empty($updates)) {
             $policy->update($updates);
         }
-
+    });
         $data = [
             'return_policy'   => $policy->return_policy_file_url,
             'return_period'   => $policy->return_period_file_url,
