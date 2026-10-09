@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\SellerUser;
+use App\Models\User;
+
 return [
 
     /*
