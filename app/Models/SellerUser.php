@@ -5,8 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+ 
 use PHPOpenSourceSaver\JWTAuth\Contracts\JWTSubject;
+ 
 
 class SellerUser extends Authenticatable implements JWTSubject
 {
@@ -40,6 +43,10 @@ class SellerUser extends Authenticatable implements JWTSubject
     {
         return $this->belongsTo(Seller::class);
     }
+    public function sentMessages(): MorphMany
+{
+    return $this->morphMany(Message::class, 'sender');
+}
 
     public function otps(): HasMany
     {

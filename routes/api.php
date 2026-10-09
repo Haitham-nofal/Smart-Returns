@@ -1,11 +1,14 @@
+
 <?php
+
+use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\profile\ProfileController;
 use App\Http\Controllers\Api\OverviewController;
 use App\Http\Controllers\Api\SettingsController;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Api\ReturnRequestController;
-
+use App\Http\Controllers\Api\Support\SupportTicketController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/user', function (Request $request) {
@@ -36,3 +39,41 @@ Route::get('settings/return-policies',[SettingsController::class, 'show']);
 
  Route::get('/return-requests', [ReturnRequestController::class, 'index'])->name('api.return-requests.index');
 
+
+  
+/*
+|--------------------------------------------------------------------------
+| Support Tickets
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('auth:sanctum')->group(function (): void {
+    Route::apiResource('support', SupportTicketController::class);
+});
+
+/*
+|--------------------------------------------------------------------------
+| Ticket Chat
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('auth:sanctum')
+    ->prefix('chats')
+    ->controller(ChatController::class)
+    ->group(function (): void {
+        // Open or retrieve a chat for a ticket
+        Route::post('/tickets/{ticket}', 'openForTicket')
+            ->name('api.chats.open');
+
+        // Retrieve chat messages
+        Route::get('/{chat}/messages', 'indexMessages')
+            ->name('api.chats.messages.index');
+
+        // Send a message
+        Route::post('/{chat}/messages', 'storeMessage')
+            ->name('api.chats.messages.store');
+
+        // Mark messages as read
+        Route::post('/{chat}/read', 'markAsRead')
+            ->name('api.chats.read');
+    });
