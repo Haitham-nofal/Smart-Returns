@@ -12,7 +12,7 @@ class Otp extends Model
 
     public const UPDATED_AT = null;
 
-    protected $fillable = ['seller_user_id', 'channel', 'identifier', 'code', 'action', 'expires_at', 'consumed_at'];
+    protected $fillable = ['seller_user_id', 'channel', 'identifier', 'code', 'action', 'expires_at', 'consumed_at','two_factor_challenge_id'];
 
     protected $hidden = ['code'];
 
