@@ -25,10 +25,9 @@ class NotificationController extends Controller
         $notifications = $this->notificationService->getPaginated(auth('api')->user(), $perPage);
 
         return $this->paginatedResponse(
-            $notifications,
-            NotificationResource::class,
-            'notifications',
-            'Notifications retrieved successfully'
+            data: NotificationResource::collection($notifications),
+            paginator: $notifications,
+            message: 'Notifications retrieved successfully'
         );
     }
 
