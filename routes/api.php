@@ -1,14 +1,122 @@
+
 <?php
 
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Api\ChatController;
+use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\profile\ProfileController;
+use App\Http\Controllers\Api\OverviewController;
+use App\Http\Controllers\Api\SettingsController;
+use Illuminate\Http\Request;
+use App\Http\Controllers\Api\ReturnRequestController;
+use App\Http\Controllers\Api\Support\SupportTicketController;
+use App\Http\Controllers\Api\ExchangeController;
+use App\Http\Controllers\Api\RefundController;
+use App\Http\Controllers\Api\AnalyticsController;
 use Illuminate\Support\Facades\Route;
 
+/*
+|--------------------------------------------------------------------------
+| API Routes
+|--------------------------------------------------------------------------
+*/
 Route::middleware('auth:api')->group(function () {
-    Route::get('notifications', [NotificationController::class, 'index']);
-    Route::get('notifications/count', [NotificationController::class, 'unreadCount']);
-    Route::patch('notifications/{notification}/read', [NotificationController::class, 'read']);
-    Route::patch('notifications/read-all', [NotificationController::class, 'readAll']);
-    Route::delete('notifications/{notification}', [NotificationController::class, 'destroy']);
-    Route::post('notifications/device-token', [NotificationController::class, 'registerDeviceToken']);
-    Route::delete('notifications/device-token', [NotificationController::class, 'removeDeviceToken']);
+// Phase 1: Refunds Listing, Export & Details (FR-RF-01, FR-RF-02)
+Route::get('/refunds', [RefundController::class, 'index']);
+Route::get('/refunds/export', [RefundController::class, 'export']);
+Route::get('/refunds/{refund}', [RefundController::class, 'show']);
+
+// Exchanges Listing & Details
+Route::get('/exchanges', [ExchangeController::class, 'index']);
+Route::get('/exchanges/{exchange}', [ExchangeController::class, 'show']);
+
+});
+
+Route::get('/user', function (Request $request) {
+    return $request->user();
+})->middleware('auth:sanctum');
+
+
+Route::prefix('auth')->group(function () {
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+    Route::post('/login/2fa', [AuthController::class, 'twoFactorVerification'])->middleware('throttle:2fa');
+    Route::post('/refresh', [AuthController::class, 'refresh'])->middleware('throttle:refresh');
+    Route::post('/forgotPassword', [AuthController::class, 'forgotPassword']);
+    Route::post('/forgot-password/verify', [AuthController::class, 'verifyForgotPasswordOtp'])
+        ->middleware('throttle:2fa');
+    Route::post('/resetPassword', [AuthController::class, 'resetPassword']);
+});
+Route::middleware('auth:api')->prefix('user')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/', [ProfileController::class, 'show']);
+    Route::put('/', [ProfileController::class, 'edit']);
+    Route::post('/email/request', [ProfileController::class, 'requestEmailChange']);
+    Route::post('/email/verify', [ProfileController::class, 'verifyEmailChange']);
+    Route::post('/TwofactorConfigration', [ProfileController::class, 'TwofactorConfigration']);
+});
+
+Route::get('/overview',[OverviewController::class, 'getOverview']);
+Route::get('settings/return-policies',[SettingsController::class, 'show']);
+
+ Route::get('/return-requests', [ReturnRequestController::class, 'index'])->name('api.return-requests.index');
+
+//##================analysis_api======================##
+
+
+Route::prefix('analytics')->group(function () {
+    Route::get('/returns-over-time', [AnalyticsController::class, 'returnsOverTime']);
+    Route::get('/returns-by-reason', [AnalyticsController::class, 'returnsByReason']);
+    Route::get('/returns-by-product', [AnalyticsController::class, 'returnsByProduct']);
+    Route::get('/returns-by-customer', [AnalyticsController::class, 'returnsByCustomer']);
+    Route::get('/financial-impact', [AnalyticsController::class, 'financialImpact']);
+    Route::get('/return-funnel', [AnalyticsController::class, 'returnFunnel']);
+});
+
+  
+/*
+|--------------------------------------------------------------------------
+| Support Tickets
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('auth:sanctum')->group(function (): void {
+    Route::apiResource('support', SupportTicketController::class);
+});
+
+/*
+|--------------------------------------------------------------------------
+| Ticket Chat
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('auth:sanctum')
+    ->prefix('chats')
+    ->controller(ChatController::class)
+    ->group(function (): void {
+        // Open or retrieve a chat for a ticket
+        Route::post('/tickets/{ticket}', 'openForTicket')
+            ->name('api.chats.open');
+
+        // Retrieve chat messages
+        Route::get('/{chat}/messages', 'indexMessages')
+            ->name('api.chats.messages.index');
+
+        // Send a message
+        Route::post('/{chat}/messages', 'storeMessage')
+            ->name('api.chats.messages.store');
+
+        // Mark messages as read
+        Route::post('/{chat}/read', 'markAsRead')
+            ->name('api.chats.read');
+    });
+
+                              
+Route::middleware('auth:api')->prefix('notifications')->group(function () {
+    Route::get('/', [NotificationController::class, 'index']);
+    Route::get('/count', [NotificationController::class, 'unreadCount']);
+    Route::patch('/{notification}/read', [NotificationController::class, 'read']);
+    Route::patch('/read-all', [NotificationController::class, 'readAll']);
+    Route::delete('/{notification}', [NotificationController::class, 'destroy']);
+    Route::post('/device-token', [NotificationController::class, 'registerDeviceToken']);
+    Route::delete('/device-token', [NotificationController::class, 'removeDeviceToken']);
 });
