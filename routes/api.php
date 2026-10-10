@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\ReturnRequestController;
 use App\Http\Controllers\Api\Support\SupportTicketController;
 use App\Http\Controllers\Api\ExchangeController;
 use App\Http\Controllers\Api\RefundController;
+use App\Http\Controllers\Api\AnalyticsController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -28,7 +29,7 @@ Route::get('/refunds/{refund}', [RefundController::class, 'show']);
 Route::get('/exchanges', [ExchangeController::class, 'index']);
 Route::get('/exchanges/{exchange}', [ExchangeController::class, 'show']);
 
-}
+});
 
 Route::get('/user', function (Request $request) {
     return $request->user();
