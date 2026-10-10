@@ -9,7 +9,26 @@ use App\Http\Controllers\Api\SettingsController;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Api\ReturnRequestController;
 use App\Http\Controllers\Api\Support\SupportTicketController;
+use App\Http\Controllers\Api\ExchangeController;
+use App\Http\Controllers\Api\RefundController;
 use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| API Routes
+|--------------------------------------------------------------------------
+*/
+Route::middleware('auth:api')->group(function () {
+// Phase 1: Refunds Listing, Export & Details (FR-RF-01, FR-RF-02)
+Route::get('/refunds', [RefundController::class, 'index']);
+Route::get('/refunds/export', [RefundController::class, 'export']);
+Route::get('/refunds/{refund}', [RefundController::class, 'show']);
+
+// Exchanges Listing & Details
+Route::get('/exchanges', [ExchangeController::class, 'index']);
+Route::get('/exchanges/{exchange}', [ExchangeController::class, 'show']);
+
+}
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -77,3 +96,4 @@ Route::middleware('auth:sanctum')
         Route::post('/{chat}/read', 'markAsRead')
             ->name('api.chats.read');
     });
+
