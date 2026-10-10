@@ -21,6 +21,16 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 Route::middleware('auth:api')->group(function () {
+    Route::prefix('notifications')->group(function () {
+        Route::get('/', [NotificationController::class, 'index']);
+        Route::get('/count', [NotificationController::class, 'unreadCount']);
+        Route::patch('/{notification}/read', [NotificationController::class, 'read']);
+        Route::patch('/read-all', [NotificationController::class, 'readAll']);
+        Route::delete('/{notification}', [NotificationController::class, 'destroy']);
+        Route::post('/device-token', [NotificationController::class, 'registerDeviceToken']);
+        Route::delete('/device-token', [NotificationController::class, 'removeDeviceToken']);
+    });
+
 // Phase 1: Refunds Listing, Export & Details (FR-RF-01, FR-RF-02)
 Route::get('/refunds', [RefundController::class, 'index']);
 Route::get('/refunds/export', [RefundController::class, 'export']);
@@ -109,14 +119,3 @@ Route::middleware('auth:sanctum')
         Route::post('/{chat}/read', 'markAsRead')
             ->name('api.chats.read');
     });
-
-                              
-Route::middleware('auth:api')->prefix('notifications')->group(function () {
-    Route::get('/', [NotificationController::class, 'index']);
-    Route::get('/count', [NotificationController::class, 'unreadCount']);
-    Route::patch('/{notification}/read', [NotificationController::class, 'read']);
-    Route::patch('/read-all', [NotificationController::class, 'readAll']);
-    Route::delete('/{notification}', [NotificationController::class, 'destroy']);
-    Route::post('/device-token', [NotificationController::class, 'registerDeviceToken']);
-    Route::delete('/device-token', [NotificationController::class, 'removeDeviceToken']);
-});
