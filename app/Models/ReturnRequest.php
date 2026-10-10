@@ -42,6 +42,10 @@ class ReturnRequest extends Model
         return $this->belongsTo(ReturnPolicy::class, 'policy_id');
     }
 
+    public function chat(): HasOne
+{
+    return $this->hasOne(Chat::class, 'ticket_id');
+}
     public function items(): HasMany
     {
         return $this->hasMany(ReturnItem::class, 'return_id');

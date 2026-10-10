@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('code');
             $table->enum('action', [
                 'change_email', 'change_phone', 'deactivate_account',
-                'delete_account', 'login_2fa',
+                'delete_account', 'login_2fa','forgot_password'
             ]);
             $table->timestamp('expires_at');
             $table->timestamp('consumed_at')->nullable();
