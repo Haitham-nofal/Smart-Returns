@@ -16,25 +16,45 @@ class RefundSummaryResource extends JsonResource
     {
         $metrics = $this->resource;
 
+        $completedValue = is_array($metrics['completed'] ?? null)
+            ? ($metrics['completed']['value'] ?? 0)
+            : ($metrics['completed'] ?? 0);
+
+        $pendingValue = is_array($metrics['pending'] ?? null)
+            ? ($metrics['pending']['value'] ?? 0)
+            : ($metrics['pending'] ?? 0);
+
+        $rejectedValue = is_array($metrics['rejected'] ?? null)
+            ? ($metrics['rejected']['value'] ?? 0)
+            : ($metrics['rejected'] ?? 0);
+
+        $totalValue = is_array($metrics['total_refund'] ?? null)
+            ? ($metrics['total_refund']['value'] ?? 0)
+            : ($metrics['all'] ?? 0);
+
+        $amountValue = is_array($metrics['refunded_amount'] ?? null)
+            ? ($metrics['refunded_amount']['value'] ?? 0)
+            : ($metrics['total_refunded_amount'] ?? 0);
+
         return [
             'total_refund' => [
-                'value'      => (int) ($metrics['all'] ?? 0),
+                'value'      => (int) $totalValue,
                 'percentage' => (float) ($metrics['total_count_growth'] ?? 0),
             ],
             'refunded_amount' => [
-                'value'      => (float) ($metrics['total_refunded_amount'] ?? 0),
+                'value'      => (float) $amountValue,
                 'percentage' => (float) ($metrics['total_amount_growth'] ?? 0),
             ],
             'completed' => [
-                'value'      => (int) ($metrics['completed'] ?? 0),
+                'value'      => (int) $completedValue,
                 'percentage' => (float) ($metrics['completed_percentage'] ?? 0),
             ],
             'pending' => [
-                'value'      => (int) ($metrics['pending'] ?? 0),
+                'value'      => (int) $pendingValue,
                 'percentage' => (float) ($metrics['pending_percentage'] ?? 0),
             ],
             'rejected' => [
-                'value'      => (int) ($metrics['failed'] ?? 0),
+                'value'      => (int) $rejectedValue,
                 'percentage' => (float) ($metrics['rejected_percentage'] ?? 0),
             ],
         ];

@@ -22,7 +22,6 @@ class RefundListResource extends JsonResource
 
             // Column 1: Order Id
             'order_id'      => $this->order_id,
-            'order_number'  => '#ORD' . $this->order_id,
 
             // Column 2: Order Date
             'order_date'    => $this->returnRequest?->order_date?->format('M d, Y'),

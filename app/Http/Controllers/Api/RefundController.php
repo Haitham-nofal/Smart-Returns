@@ -7,6 +7,7 @@ use App\Http\Requests\IndexRefundRequest;
 use App\Http\Resources\RefundDetailResource;
 use App\Http\Resources\RefundListResource;
 use App\Http\Resources\RefundSummaryResource;
+use App\Models\Refund;
 use App\Services\RefundService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
@@ -51,23 +52,16 @@ class RefundController extends Controller
         return $this->refundService->exportRefundsToCsv(null, $filters);
     }
 
-    /**
-     * Display the specified refund details (View Details modal/drawer).
-     */
-    public function show(Request $request, int $id): JsonResponse
+ 
+    public function show(Refund $refund): JsonResponse
     {
-        try {
-            $refund = $this->refundService->getRefund($id, null);
-
-            return $this->successResponse(
-                data: new RefundDetailResource($refund),
-                message: 'Refund retrieved successfully'
-            );
-        } catch (ModelNotFoundException $e) {
-            return $this->errorResponse(
-                message: 'Refund not found.',
-                statusCode: Response::HTTP_NOT_FOUND
-            );
-        }
+        return $this->successResponse(
+            data: new RefundDetailResource($refund->loadMissing([
+                'returnRequest.items',
+                'returnRequest.customer',
+                'statusEvents',
+            ])),
+            message: 'Refund retrieved successfully'
+        );
     }
 }

@@ -132,33 +132,17 @@ class RefundRepository implements RefundRepositoryInterface
         $amount    = (float) ($counts->total_refunded_amount ?? 0);
 
         return [
-            'all'             => $total,
-            'total_refund'    => [
-                'value'      => $total,
-                'percentage' => '+12.5%',
-            ],
-            'refunded_amount' => [
-                'value'      => $amount,
-                'percentage' => '+8.2%',
-            ],
-            'completed'       => [
-                'value'      => $completed,
-                'percentage' => $total > 0 ? round(($completed / $total) * 100, 1) : 0,
-            ],
-            'pending'         => [
-                'value'      => $pending,
-                'percentage' => $total > 0 ? round(($pending / $total) * 100, 1) : 0,
-            ],
-            'rejected'        => [
-                'value'      => $failed,
-                'percentage' => $total > 0 ? round(($failed / $total) * 100, 1) : 0,
-            ],
-            'failed'          => [
-                'value'      => $failed,
-                'percentage' => $total > 0 ? round(($failed / $total) * 100, 1) : 0,
-            ],
-            'escalated'       => (int) ($counts->escalated_count ?? 0),
+            'all'                   => $total,
+            'completed'             => $completed,
+            'pending'               => $pending,
+            'rejected'              => $failed,
+            'failed'                => $failed,
+            'escalated'             => (int) ($counts->escalated_count ?? 0),
             'total_refunded_amount' => $amount,
+            'current_30d_count'     => (int) ($counts->current_30d_count ?? 0),
+            'prev_30d_count'        => (int) ($counts->prev_30d_count ?? 0),
+            'current_30d_amount'    => (float) ($counts->current_30d_amount ?? 0),
+            'prev_30d_amount'       => (float) ($counts->prev_30d_amount ?? 0),
         ];
     }
 

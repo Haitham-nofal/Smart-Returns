@@ -21,15 +21,15 @@ class RefundResource extends JsonResource
             'id'              => $this->id,
             'refund_id'       => $this->id,
             'order_id'        => $this->order_id,
-            'order_number'    => '#ORD' . $this->order_id,
+            'order_number'    => $this->order_id,
             'order_date'      => $this->returnRequest?->order_date?->toDateString(),
             'return_id'       => $this->return_id,
             'rma_no'          => $this->returnRequest?->rma_no,
 
             // Real Customer Model Relationship
             'customer'        => [
-                'id'         => $customer?->id ?? $this->returnRequest?->buyer_id,
-                'name'       => $customer?->name ?? ($this->returnRequest?->buyer_id ? "Customer #{$this->returnRequest->buyer_id}" : null),
+                'id'         => $customer?->id ,
+                'name'       => $customer?->name ,
                 'email'      => $customer?->email,
                 'phone'      => $customer?->phone,
                 'avatar_url' => $customer?->avatar_url,
@@ -44,7 +44,6 @@ class RefundResource extends JsonResource
 
             // Status & Payment Method
             'status'          => $this->status,
-            'status_label'    => $this->status === 'failed' ? 'Rejected' : ucfirst($this->status),
             'method'          => $this->method,
             'refund_method'   => $this->method,
             'refund_date'     => $this->refunded_at?->toDateString(),

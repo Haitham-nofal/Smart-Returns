@@ -51,22 +51,25 @@ class RefundService
         // Business Logic: 30 days comparisons
         $totalGrowth = $prevCount > 0
             ? round((($currentCount - $prevCount) / $prevCount) * 100, 1)
-            : ($currentCount > 0 ? 12.5 : 0.0);
+            : 0.0;
 
         $amountGrowth = $prevAmount > 0
             ? round((($currAmount - $prevAmount) / $prevAmount) * 100, 1)
-            : ($currAmount > 0 ? 8.2 : 0.0);
+            : 0.0;
+
+        $totalGrowthSign  = $totalGrowth > 0 ? "+{$totalGrowth}%" : ($totalGrowth < 0 ? "{$totalGrowth}%" : "0%");
+        $amountGrowthSign = $amountGrowth > 0 ? "+{$amountGrowth}%" : ($amountGrowth < 0 ? "{$amountGrowth}%" : "0%");
 
         $totalAmount = (float) ($raw['total_refunded_amount'] ?? 0);
 
         return array_merge($raw, [
             'total_refund' => [
                 'value'      => $total,
-                'percentage' => "+{$totalGrowth}%",
+                'percentage' => $totalGrowthSign,
             ],
             'refunded_amount' => [
                 'value'      => $totalAmount,
-                'percentage' => "+{$amountGrowth}%",
+                'percentage' => $amountGrowthSign,
             ],
             'completed' => [
                 'value'      => $completed,

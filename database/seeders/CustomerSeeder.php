@@ -40,7 +40,7 @@ class CustomerSeeder extends Seeder
             ],
             [
                 'id'         => 12005,
-                'name'       => 'Sara Mohamed',
+                'name'       => 'Sara Mohammed',
                 'email'      => 'Sara.Mohamed@gmail.com',
                 'phone'      => '+201012345675',
                 'avatar_url' => 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=150&q=80',
