@@ -1,6 +1,7 @@
 
 <?php
 
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\profile\ProfileController;
@@ -109,3 +110,13 @@ Route::middleware('auth:sanctum')
             ->name('api.chats.read');
     });
 
+                              
+Route::middleware('auth:api')->prefix('notifications')->group(function () {
+    Route::get('/', [NotificationController::class, 'index']);
+    Route::get('/count', [NotificationController::class, 'unreadCount']);
+    Route::patch('/{notification}/read', [NotificationController::class, 'read']);
+    Route::patch('/read-all', [NotificationController::class, 'readAll']);
+    Route::delete('/{notification}', [NotificationController::class, 'destroy']);
+    Route::post('/device-token', [NotificationController::class, 'registerDeviceToken']);
+    Route::delete('/device-token', [NotificationController::class, 'removeDeviceToken']);
+});
