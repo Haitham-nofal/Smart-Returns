@@ -6,10 +6,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
 
 class SellerUser extends Authenticatable
 {
-    use HasFactory;
+    use HasFactory, Notifiable;
 
     public const UPDATED_AT = null;
 
@@ -45,5 +46,10 @@ class SellerUser extends Authenticatable
     public function createdTickets(): HasMany
     {
         return $this->hasMany(SupportTicket::class, 'created_by');
+    }
+
+    public function deviceTokens(): HasMany
+    {
+        return $this->hasMany(DeviceToken::class);
     }
 }
