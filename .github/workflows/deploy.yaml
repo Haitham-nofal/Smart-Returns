@@ -57,7 +57,7 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script_stop: true
           script: |
-            cd /home/grxngcrukci1/public_html/test.huma-volve.com
+            cd /home/grxngcrukci1/public_html/smart-returns.huma-volve.com
 
             git fetch origin
             git reset --hard origin/main
