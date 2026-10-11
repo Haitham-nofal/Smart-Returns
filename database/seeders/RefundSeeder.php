@@ -11,46 +11,78 @@ class RefundSeeder extends Seeder
     public function run(): void
     {
         $seller = Seller::where('email', 'demo-seller@example.com')->firstOrFail();
+
+        // 1. Historical demo scenarios for RMA 1001 to 1010
         $scenarios = [
-            1001 => ['pending', null, 899],
-            1002 => ['refunded', 'completed', 1200],
-            1003 => ['approved', null, 350],
-            1004 => ['in_transit', null, 650],
-            1005 => ['received', 'pending', 800],
-            1006 => ['received', 'failed', 500],
-            1007 => ['rejected', null, 250],
-            1008 => ['cancelled', null, 450],
-            1009 => ['refunded', 'completed', 1000],
-            1010 => ['refunded', 'completed', 600],
+            1001 => ['status' => 'pending',   'refund_status' => null,        'amount' => 899.00],
+            1002 => ['status' => 'refunded',  'refund_status' => 'completed', 'amount' => 1200.00],
+            1003 => ['status' => 'approved',  'refund_status' => null,        'amount' => 350.00],
+            1004 => ['status' => 'in_transit','refund_status' => null,        'amount' => 650.00],
+            1005 => ['status' => 'received',  'refund_status' => 'pending',   'amount' => 800.00],
+            1006 => ['status' => 'received',  'refund_status' => 'failed',    'amount' => 500.00],
+            1007 => ['status' => 'rejected',  'refund_status' => null,        'amount' => 250.00],
+            1008 => ['status' => 'cancelled', 'refund_status' => null,        'amount' => 450.00],
+            1009 => ['status' => 'refunded',  'refund_status' => 'completed', 'amount' => 1000.00],
+            1010 => ['status' => 'refunded',  'refund_status' => 'completed', 'amount' => 600.00],
         ];
 
-        foreach ($scenarios as $number => [$status, $refundStatus, $amount]) {
-            $return = $seller->returnRequests()->where('rma_no', 'RMA-DEMO-'.$number)->firstOrFail();
-            if ($refundStatus !== null) {
-                $isHistorical = $number > 1008;
-                $createdAt = $isHistorical ? now()->subDays(42 + ($number - 1009) * 5) : now()->subDays(($number % 8) + 3);
-                $refundedAt = $refundStatus === 'completed'
-                    ? ($isHistorical ? now()->subDays(41 + ($number - 1009) * 5) : now()->subDay())
-                    : null;
-
-                $refund = Refund::firstOrCreate(['return_id' => $return->id], [
-                    'seller_id' => $seller->id,
-                    'order_id' => $return->order_id,
-                    'original_amount' => $amount,
-                    'refund_amount' => $amount,
-                    'method' => $refundStatus === 'pending' ? 'wallet' : 'card',
-                    'status' => $refundStatus,
-                    'failure_reason' => $refundStatus === 'failed' ? 'Payment provider temporarily unavailable.' : null,
-                    'retries_count' => $refundStatus === 'failed' ? 1 : 0,
-                    'refunded_at' => $refundedAt,
-                ]);
-
-                $refund->timestamps = false;
-                $refund->created_at = $createdAt;
-                $refund->updated_at = $createdAt;
-                $refund->refunded_at = $refundedAt;
-                $refund->save();
+        foreach ($scenarios as $number => $config) {
+            $return = $seller->returnRequests()->where('rma_no', "RMA-DEMO-{$number}")->first();
+            if (! $return || $config['refund_status'] === null) {
+                continue;
             }
+
+            $refundStatus = $config['refund_status'];
+            $factory = Refund::factory()->forReturnRequest($return, $config['amount']);
+
+            $factory = match ($refundStatus) {
+                'completed' => $factory->completed($return->updated_at),
+                'pending'   => $factory->pending(),
+                'failed'    => $factory->failed(),
+                default     => $factory->completed($return->updated_at),
+            };
+
+            $attributes = $factory->raw();
+
+            $refund = Refund::firstOrCreate(
+                ['return_id' => $return->id],
+                $attributes
+            );
+
+            $refund->timestamps = false;
+            $refund->created_at  = $return->created_at;
+            $refund->updated_at  = $return->updated_at;
+            $refund->refunded_at = $attributes['refunded_at'];
+            $refund->save();
+        }
+
+        // 2. Synchronize all remaining refunded return requests (RMA 1011..1130)
+        $extendedRefunded = $seller->returnRequests()
+            ->where('status', 'refunded')
+            ->where('rma_no', 'not like', 'RMA-DEMO-100%')
+            ->where('rma_no', '!=', 'RMA-DEMO-1010')
+            ->with('items')
+            ->get();
+
+        foreach ($extendedRefunded as $return) {
+            $itemTotal = $return->items->sum(fn ($item) => (float) ($item->quantity * $item->unit_price));
+            $refundAmount = $itemTotal > 0 ? $itemTotal : 650.00;
+
+            $attributes = Refund::factory()
+                ->forReturnRequest($return, $refundAmount)
+                ->completed($return->updated_at)
+                ->raw();
+
+            $refund = Refund::updateOrCreate(
+                ['return_id' => $return->id],
+                $attributes
+            );
+
+            $refund->timestamps = false;
+            $refund->created_at  = $return->created_at;
+            $refund->updated_at  = $return->updated_at;
+            $refund->refunded_at = $return->updated_at;
+            $refund->save();
         }
     }
 }
