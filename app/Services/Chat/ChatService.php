@@ -8,6 +8,7 @@ use App\Models\Message;
 use App\Models\MessageAttachment;
 use App\Models\ReturnRequest;
 use App\Models\SellerUser;
+use App\Models\SupportTicket;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
@@ -15,16 +16,16 @@ use Illuminate\Support\Facades\DB;
 
 class ChatService
 {
-    public function openForTicket(
-        User|SellerUser $actor,
-        ReturnRequest $ticket
-    ): Chat {
-        $this->assertCanAccessTicket($actor, $ticket);
+ public function openForTicket(
+    User|SellerUser $actor,
+    SupportTicket $ticket
+): Chat {
+    $this->assertCanAccessTicket($actor, $ticket);
 
-        return Chat::firstOrCreate([
-            'ticket_id' => $ticket->id,
-        ])->load('ticket');
-    }
+    return Chat::firstOrCreate([
+        'ticket_id' => $ticket->id,
+    ])->load('ticket');
+}
 
     public function listMessages(
         User|SellerUser $actor,
@@ -131,28 +132,33 @@ public function sendMessage(
             ->update(['read_at' => now()]);
     }
 
-    private function assertCanAccessTicket(
-        User|SellerUser $actor,
-        ReturnRequest $ticket
-    ): void {
-        if ($actor instanceof SellerUser) {
-            abort_unless(
-                (int) $ticket->seller_id === (int) $actor->seller_id,
-                403,
-                'You cannot access this ticket.'
-            );
 
+
+private function assertCanAccessTicket(
+    User|SellerUser $actor,
+    SupportTicket $ticket
+): void {
+    if ($actor instanceof SellerUser) {
+        if ($actor->isOwner()) {
             return;
         }
 
-        // User represents the Admin in this project's current setup.
         abort_unless(
-            $actor instanceof User,
-            403,
-            'You are not allowed to access this chat.'
+            $actor->seller_id !== null
+                && (int) $ticket->seller_id === (int) $actor->seller_id,
+            404,
+            'Ticket not found.'
         );
+
+        return;
     }
 
+    abort_unless(
+        $actor instanceof User,
+        403,
+        'You are not allowed to access this chat.'
+    );
+}
     private function assertCanAccessChat(
         User|SellerUser $actor,
         Chat $chat

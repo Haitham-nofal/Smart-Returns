@@ -9,6 +9,7 @@ use App\Http\Resources\MessageResource;
 use App\Models\Chat;
 use App\Models\ReturnRequest;
 use App\Models\SellerUser;
+use App\Models\SupportTicket;
 use App\Models\User;
 use App\Services\Chat\ChatService;
 use Illuminate\Http\Request;
@@ -19,22 +20,22 @@ class ChatController extends Controller
         private readonly ChatService $chatService
     ) {}
 
-    public function openForTicket(
-        Request $request,
-        ReturnRequest $ticket
-    ) {
-        $actor = $this->actor($request);
+public function openForTicket(
+    Request $request,
+    SupportTicket $ticket
+) {
+    $actor = $this->actor($request);
 
-        $chat = $this->chatService->openForTicket(
-            $actor,
-            $ticket
-        );
+    $chat = $this->chatService->openForTicket(
+        $actor,
+        $ticket
+    );
 
-        return (new ChatResource($chat))->additional([
-            'success' => true,
-            'message' => 'Chat opened successfully.',
-        ]);
-    }
+    return (new ChatResource($chat))->additional([
+        'success' => true,
+        'message' => 'Chat opened successfully.',
+    ]);
+}
 
     public function indexMessages(Request $request, Chat $chat)
     {
@@ -95,16 +96,17 @@ class ChatController extends Controller
         ]);
     }
 
-    private function actor(Request $request): User|SellerUser
-    {
-        $actor = $request->user();
 
-        abort_unless(
-            $actor instanceof User || $actor instanceof SellerUser,
-            403,
-            'Unsupported authenticated user.'
-        );
+private function actor(Request $request): SellerUser
+{
+    $actor = $request->user();
 
-        return $actor;
-    }
+    abort_unless(
+        $actor instanceof SellerUser,
+        403,
+        'Unsupported authenticated user.'
+    );
+
+    return $actor;
+}
 }

@@ -15,18 +15,20 @@ class MessageResource extends JsonResource
             'id' => $this->id,
             'chat_id' => $this->chat_id,
 
-            'sender' => $this->whenLoaded('sender', function () {
-                return [
-                    'id' => $this->sender->id,
-                    'type' => $this->sender instanceof SellerUser
-                        ? 'seller'
-                        : 'admin',
-                    'name' => $this->sender->name,
-                    'avatar_url' => $this->sender instanceof SellerUser
-                        ? $this->sender->avatar_url
-                        : null,
-                ];
-            }),
+      'sender' => $this->whenLoaded('sender', function () {
+    $sender = $this->sender;
+
+    return [
+        'id' => $sender->id,
+        'type' => $sender instanceof SellerUser
+            ? $sender->role
+            : 'admin',
+        'name' => $sender->name,
+        'avatar_url' => $sender instanceof SellerUser
+            ? $sender->avatar_url
+            : null,
+    ];
+}),
 
             'type' => $this->type,
             'body' => $this->body,

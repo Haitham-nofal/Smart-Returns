@@ -83,13 +83,14 @@ Route::prefix('analytics')->group(function () {
 });
 
   
+
 /*
 |--------------------------------------------------------------------------
 | Support Tickets
 |--------------------------------------------------------------------------
 */
 
-Route::middleware('auth:sanctum')->group(function (): void {
+Route::middleware('auth:api')->group(function (): void {
     Route::apiResource('support', SupportTicketController::class);
 });
 
@@ -99,11 +100,11 @@ Route::middleware('auth:sanctum')->group(function (): void {
 |--------------------------------------------------------------------------
 */
 
-Route::middleware('auth:sanctum')
+Route::middleware('auth:api')
     ->prefix('chats')
     ->controller(ChatController::class)
     ->group(function (): void {
-        // Open or retrieve a chat for a ticket
+        // Open or retrieve a chat for a support ticket
         Route::post('/tickets/{ticket}', 'openForTicket')
             ->name('api.chats.open');
 
@@ -119,3 +120,41 @@ Route::middleware('auth:sanctum')
         Route::post('/{chat}/read', 'markAsRead')
             ->name('api.chats.read');
     });
+    /*
+|--------------------------------------------------------------------------
+| Support Tickets
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('auth:api')->group(function (): void {
+
+    // Active support agents. Owner only.
+    Route::get(
+        '/support-agents',
+        [SupportTicketController::class, 'agents']
+    )->name('api.support-agents.index');
+
+    // Assign or unassign an agent.
+    Route::patch(
+        '/support/{support}/assign',
+        [SupportTicketController::class, 'assign']
+    )->name('api.support.assign');
+
+    // Change ticket status.
+    Route::patch(
+        '/support/{support}/status',
+        [SupportTicketController::class, 'updateStatus']
+    )->name('api.support.status');
+
+    // Close ticket.
+    Route::patch(
+        '/support/{support}/close',
+        [SupportTicketController::class, 'close']
+    )->name('api.support.close');
+
+    // Existing CRUD endpoints.
+    Route::apiResource(
+        'support',
+        SupportTicketController::class
+    );
+});

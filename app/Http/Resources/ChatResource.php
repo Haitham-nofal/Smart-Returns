@@ -19,8 +19,10 @@ class ChatResource extends JsonResource
             'ticket' => $this->whenLoaded('ticket', function () {
                 return [
                     'id' => $this->ticket->id,
-                    'rma_no' => $this->ticket->rma_no,
+                    'subject' => $this->ticket->subject,
+                    'category' => $this->ticket->category,
                     'status' => $this->ticket->status,
+                    'return_id' => $this->ticket->return_id,
                 ];
             }),
         ];
