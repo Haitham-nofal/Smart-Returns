@@ -124,23 +124,22 @@ class ReturnAnalyticsService
     /**
      * Get highest returned products including their return trends (N+1 query avoided).
      */
-    public function getReturnsByProduct(?int $sellerId, array $filters, int $limit = 5): array
+public function getReturnsByProduct(?int $sellerId, array $filters, int $limit = 5): array
     {
         [$from, $to] = $this->resolveDateRanges($filters);
 
-        // Fetch top returned products within the requested window
+        // Fetch top returned products strictly from return_items
         $products = ReturnItem::query()
             ->join('return_requests', 'return_items.return_id', '=', 'return_requests.id')
-            ->leftJoin('products', 'return_items.product_id', '=', 'products.id')
             ->when($sellerId, fn($q) => $q->where('return_requests.seller_id', $sellerId))
             ->whereBetween('return_requests.created_at', [$from, $to])
             ->selectRaw('
                 return_items.product_id,
-                COALESCE(products.name, CONCAT("Product #", return_items.product_id)) as product_name,
-                products.image_url as product_image,
+                MAX(return_items.product_name) as product_name,
+                MAX(return_items.product_image_url) as product_image,
                 SUM(return_items.quantity) as number_of_returns
             ')
-            ->groupBy('return_items.product_id', 'products.name', 'products.image_url')
+            ->groupBy('return_items.product_id')
             ->orderByDesc('number_of_returns')
             ->limit($limit)
             ->get();
@@ -169,7 +168,7 @@ class ReturnAnalyticsService
 
             return [
                 'product_id'        => (int) $item->product_id,
-                'product_name'      => $item->product_name,
+                'product_name'      => $item->product_name ?? (string) $item->product_id,
                 'product_image'     => $item->product_image ?? 'https://placehold.co/100x100?text=Product',
                 'number_of_returns' => (int) $item->number_of_returns,
                 'return_rate'       => 12.0,

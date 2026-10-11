@@ -14,7 +14,7 @@ class ReturnItem extends Model
     public const UPDATED_AT = null;
 
     protected $fillable = [
-        'return_id', 'order_item_id', 'product_id', 'variant_id', 'product_image_url',
+        'return_id', 'order_item_id', 'product_id', 'variant_id', 'product_name', 'product_image_url',
         'quantity', 'unit_price', 'inspection_result', 'restock_flag',
     ];
 
