@@ -19,7 +19,7 @@ class AuthService
     {
         $user = SellerUser::query()->where('email', $email)->first();
         if (!$user || !Hash::check($password, $user->password)) {
-            throw new InvalidCredentialException;
+         return false;
         }
         // $user->load('seller');
         // if ($user->seller->status !== 'active') {
