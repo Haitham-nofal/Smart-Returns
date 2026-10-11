@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\Support\SupportTicketController;
 use App\Http\Controllers\Api\ExchangeController;
 use App\Http\Controllers\Api\RefundController;
 use App\Http\Controllers\Api\AnalyticsController;
+use App\Http\Controllers\Api\FaqController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -20,6 +21,7 @@ use Illuminate\Support\Facades\Route;
 | API Routes
 |--------------------------------------------------------------------------
 */
+
 Route::middleware('auth:api')->group(function () {
     Route::prefix('notifications')->group(function () {
         Route::get('/', [NotificationController::class, 'index']);
@@ -31,15 +33,14 @@ Route::middleware('auth:api')->group(function () {
         Route::delete('/device-token', [NotificationController::class, 'removeDeviceToken']);
     });
 
-// Phase 1: Refunds Listing, Export & Details (FR-RF-01, FR-RF-02)
-Route::get('/refunds', [RefundController::class, 'index']);
-Route::get('/refunds/export', [RefundController::class, 'export']);
-Route::get('/refunds/{refund}', [RefundController::class, 'show']);
+    // Phase 1: Refunds Listing, Export & Details (FR-RF-01, FR-RF-02)
+    Route::get('/refunds', [RefundController::class, 'index']);
+    Route::get('/refunds/export', [RefundController::class, 'export']);
+    Route::get('/refunds/{refund}', [RefundController::class, 'show']);
 
-// Exchanges Listing & Details
-Route::get('/exchanges', [ExchangeController::class, 'index']);
-Route::get('/exchanges/{exchange}', [ExchangeController::class, 'show']);
-
+    // Exchanges Listing & Details
+    Route::get('/exchanges', [ExchangeController::class, 'index']);
+    Route::get('/exchanges/{exchange}', [ExchangeController::class, 'show']);
 });
 
 Route::get('/user', function (Request $request) {
@@ -65,10 +66,10 @@ Route::middleware('auth:api')->prefix('user')->group(function () {
     Route::post('/TwofactorConfigration', [ProfileController::class, 'TwofactorConfigration']);
 });
 
-Route::get('/overview',[OverviewController::class, 'getOverview']);
-Route::get('settings/return-policies',[SettingsController::class, 'show']);
+Route::get('/overview', [OverviewController::class, 'getOverview']);
+Route::get('settings/return-policies', [SettingsController::class, 'show']);
 
- Route::get('/return-requests', [ReturnRequestController::class, 'index'])->name('api.return-requests.index');
+Route::get('/return-requests', [ReturnRequestController::class, 'index'])->name('api.return-requests.index');
 
 //##================analysis_api======================##
 
@@ -82,7 +83,7 @@ Route::prefix('analytics')->group(function () {
     Route::get('/return-funnel', [AnalyticsController::class, 'returnFunnel']);
 });
 
-  
+
 
 /*
 |--------------------------------------------------------------------------
@@ -120,7 +121,7 @@ Route::middleware('auth:api')
         Route::post('/{chat}/read', 'markAsRead')
             ->name('api.chats.read');
     });
-    /*
+/*
 |--------------------------------------------------------------------------
 | Support Tickets
 |--------------------------------------------------------------------------
@@ -158,3 +159,10 @@ Route::middleware('auth:api')->group(function (): void {
         SupportTicketController::class
     );
 });
+
+/*
+|--------------------------------------------------------------------------
+| FAQs
+|--------------------------------------------------------------------------
+*/
+Route::get('/faqs', [FaqController::class, 'index']);
