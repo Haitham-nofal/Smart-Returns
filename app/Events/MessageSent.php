@@ -16,14 +16,13 @@ class MessageSent implements ShouldBroadcastNow
 
     public function __construct(
         public Message $message
-    ) {
-    }
+    ) {}
 
     public function broadcastOn(): array
     {
         return [
             new PrivateChannel(
-                'chat.'.$this->message->chat_id
+                'chat.' . $this->message->chat_id
             ),
         ];
     }
@@ -46,8 +45,10 @@ class MessageSent implements ShouldBroadcastNow
             'chat_id' => $message->chat_id,
 
             'sender' => [
-                'id' => $message->sender_id,
-                'type' => $message->sender_type,
+                'id' => $message->sender?->id,
+                'type' => $message->sender instanceof \App\Models\SellerUser
+                    ? $message->sender->role
+                    : 'admin',
                 'name' => $message->sender?->name,
             ],
 
@@ -56,7 +57,7 @@ class MessageSent implements ShouldBroadcastNow
             'body' => $message->body,
 
             'attachments' => $message->attachments
-                ->map(fn ($attachment) => [
+                ->map(fn($attachment) => [
                     'id' => $attachment->id,
                     'type' => $attachment->type,
 

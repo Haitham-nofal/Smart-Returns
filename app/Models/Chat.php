@@ -23,7 +23,7 @@ class Chat extends Model
 
     public function ticket(): BelongsTo
     {
-        return $this->belongsTo(ReturnRequest::class, 'ticket_id');
+        return $this->belongsTo(SupportTicket::class, 'ticket_id');
     }
 
     public function messages(): HasMany

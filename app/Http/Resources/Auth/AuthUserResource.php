@@ -27,13 +27,13 @@ class AuthUserResource extends JsonResource
                 'avatar' => $user->avatar_url,
             ],
 
-            'seller' => $user->seller ? [
-                'id' => $user->seller->id,
-                'name' => $user->seller->name,
-                'email' => $user->seller->email,
-                'phone' => $user->seller->phone,
-                'status' => $user->seller->status,
-            ] : null,
+            // 'seller' => $user->seller ? [
+            //     'id' => $user->seller->id,
+            //     'name' => $user->seller->name,
+            //     'email' => $user->seller->email,
+            //     'phone' => $user->seller->phone,
+            //     'status' => $user->seller->status,
+            // ] : null,
 
             'requires_2fa' => $this->resource['requires_2fa'],
             'access_token' => $this->resource['access_token'],

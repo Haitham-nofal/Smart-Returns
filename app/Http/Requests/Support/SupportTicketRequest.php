@@ -32,6 +32,12 @@ class SupportTicketRequest extends FormRequest
                 'max:255',
             ],
 
+            'description' => [
+                'nullable',
+                'string',
+                'max:5000',
+            ],
+
             'return_id' => [
                 'nullable',
                 'integer',
