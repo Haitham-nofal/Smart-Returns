@@ -1,0 +1,166 @@
+<?php
+
+namespace Database\Factories;
+
+use App\Models\ReturnItem;
+use App\Models\ReturnRequest;
+use Illuminate\Database\Eloquent\Factories\Factory;
+
+/**
+ * @extends Factory<ReturnItem>
+ */
+class ReturnItemFactory extends Factory
+{
+    protected $model = ReturnItem::class;
+
+    /**
+     * Curated catalog of realistic eCommerce items with matching names and Unsplash CDN images.
+     */
+    public const CATALOG = [
+        501 => [
+            'product_id'        => 501,
+            'product_name'      => 'Classic Cotton Crewneck T-Shirt',
+            'variant_id'        => 5012,
+            'product_image_url' => 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=300',
+            'unit_price'        => 899.00,
+        ],
+        502 => [
+            'product_id'        => 502,
+            'product_name'      => 'Slim Fit Denim Jeans',
+            'variant_id'        => 5013,
+            'product_image_url' => 'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=300',
+            'unit_price'        => 1200.00,
+        ],
+        503 => [
+            'product_id'        => 503,
+            'product_name'      => 'Wireless Noise-Canceling Headphones',
+            'variant_id'        => 5014,
+            'product_image_url' => 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=300',
+            'unit_price'        => 350.00,
+        ],
+        504 => [
+            'product_id'        => 504,
+            'product_name'      => 'Breathable Running Sneakers',
+            'variant_id'        => 5015,
+            'product_image_url' => 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=300',
+            'unit_price'        => 650.00,
+        ],
+        505 => [
+            'product_id'        => 505,
+            'product_name'      => 'Leather Bifold Minimalist Wallet',
+            'variant_id'        => 5016,
+            'product_image_url' => 'https://images.unsplash.com/photo-1627123424574-724758594e93?w=300',
+            'unit_price'        => 800.00,
+        ],
+        506 => [
+            'product_id'        => 506,
+            'product_name'      => 'Stainless Steel Insulated Water Bottle',
+            'variant_id'        => 5017,
+            'product_image_url' => 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=300',
+            'unit_price'        => 500.00,
+        ],
+        507 => [
+            'product_id'        => 507,
+            'product_name'      => 'Vintage Polarized Aviator Sunglasses',
+            'variant_id'        => 5018,
+            'product_image_url' => 'https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=300',
+            'unit_price'        => 250.00,
+        ],
+        508 => [
+            'product_id'        => 508,
+            'product_name'      => 'Water-Resistant Commuter Backpack',
+            'variant_id'        => 5019,
+            'product_image_url' => 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=300',
+            'unit_price'        => 450.00,
+        ],
+        509 => [
+            'product_id'        => 509,
+            'product_name'      => 'Merino Wool Knit Beanie Hat',
+            'variant_id'        => 5020,
+            'product_image_url' => 'https://images.unsplash.com/photo-1576871337622-98d48d1cf531?w=300',
+            'unit_price'        => 1000.00,
+        ],
+        510 => [
+            'product_id'        => 510,
+            'product_name'      => 'Smart Fitness Tracker with HRM',
+            'variant_id'        => 5021,
+            'product_image_url' => 'https://images.unsplash.com/photo-1575311373937-040b8e1fd5b6?w=300',
+            'unit_price'        => 600.00,
+        ],
+    ];
+
+    public function definition(): array
+    {
+        $preset = fake()->randomElement(self::CATALOG);
+
+        return [
+            'return_id'         => fn () => ReturnRequest::query()->first()?->id ?? ReturnRequest::factory()->create()->id,
+            'order_item_id'     => fake()->numberBetween(1111111000, 1111119999),
+            'product_id'        => $preset['product_id'],
+            'product_name'      => $preset['product_name'],
+            'variant_id'        => $preset['variant_id'],
+            'product_image_url' => $preset['product_image_url'],
+            'quantity'          => 1,
+            'unit_price'        => $preset['unit_price'],
+            'inspection_result' => null,
+            'restock_flag'      => null,
+        ];
+    }
+
+    /**
+     * Populate snapshot fields directly from a catalog preset.
+     */
+    public function forCatalogProduct(int $productId): static
+    {
+        $product = self::CATALOG[$productId] ?? self::CATALOG[501];
+
+        return $this->state(fn () => [
+            'product_id'        => $product['product_id'],
+            'product_name'      => $product['product_name'],
+            'variant_id'        => $product['variant_id'],
+            'product_image_url' => $product['product_image_url'],
+            'unit_price'        => $product['unit_price'],
+        ]);
+    }
+
+    public function forReturnRequest(ReturnRequest|int $returnRequest): static
+    {
+        $id = $returnRequest instanceof ReturnRequest ? $returnRequest->id : $returnRequest;
+
+        return $this->state(fn () => ['return_id' => $id]);
+    }
+
+    public function accepted(): static
+    {
+        return $this->state(fn () => [
+            'inspection_result' => 'accepted',
+            'restock_flag'      => true,
+        ]);
+    }
+
+    public function acceptedWithDeduction(): static
+    {
+        return $this->state(fn () => [
+            'inspection_result' => 'accepted_with_deduction',
+            'restock_flag'      => true,
+        ]);
+    }
+
+    public function rejectedInspection(): static
+    {
+        return $this->state(fn () => [
+            'inspection_result' => 'rejected',
+            'restock_flag'      => false,
+        ]);
+    }
+
+    public function withQuantity(int $quantity): static
+    {
+        return $this->state(fn () => ['quantity' => $quantity]);
+    }
+
+    public function withPrice(float $unitPrice): static
+    {
+        return $this->state(fn () => ['unit_price' => $unitPrice]);
+    }
+}

@@ -19,20 +19,20 @@ public function run(): void
         ->where('email', 'owner@example.com')
         ->firstOrFail();
 
-    $challenge = Two_factorModel::create([
-        'seller_user_id' => $owner->id,
-        'token_hash' => hash('sha256', 'test-challenge-token'),
-        'expires_at' => now()->addMinutes(10),
-    ]);
+    $challenge = Two_factorModel::firstOrCreate(
+        ['seller_user_id' => $owner->id, 'token_hash' => hash('sha256', 'test-challenge-token')],
+        ['expires_at' => now()->addMinutes(10)]
+    );
 
-    Otp::create([
-        'seller_user_id' => $owner->id,
-        'two_factor_challenge_id' => $challenge->id,
-        'channel' => 'email',
-        'identifier' => $owner->email,
-        'code' => Hash::make('123456'),
-        'action' => 'login_2fa',
-        'expires_at' => now()->addMinutes(10),
-    ]);
+    Otp::firstOrCreate(
+        ['seller_user_id' => $owner->id, 'two_factor_challenge_id' => $challenge->id],
+        [
+            'channel' => 'email',
+            'identifier' => $owner->email,
+            'code' => Hash::make('123456'),
+            'action' => 'login_2fa',
+            'expires_at' => now()->addMinutes(10),
+        ]
+    );
 }
 }
