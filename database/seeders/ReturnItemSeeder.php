@@ -12,16 +12,16 @@ class ReturnItemSeeder extends Seeder
      * Clean Mock Catalog for returns demo data.
      */
     private const CATALOG = [
-        1001 => ['id' => 501, 'name' => 'Classic Cotton Crewneck T-Shirt', 'variant_id' => 5012, 'image' => 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=300'],
-        1002 => ['id' => 502, 'name' => 'Slim Fit Denim Jeans', 'variant_id' => 5013, 'image' => 'https://images.unsplash.com/photo-1542272604-780c96856592?w=300'],
-        1003 => ['id' => 503, 'name' => 'Wireless Noise-Canceling Headphones', 'variant_id' => 5014, 'image' => 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=300'],
-        1004 => ['id' => 504, 'name' => 'Breathable Running Sneakers', 'variant_id' => 5015, 'image' => 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=300'],
-        1005 => ['id' => 505, 'name' => 'Leather Bifold Minimalist Wallet', 'variant_id' => 5016, 'image' => 'https://images.unsplash.com/photo-1627123424574-724758594e93?w=300'],
-        1006 => ['id' => 506, 'name' => 'Stainless Steel Insulated Water Bottle', 'variant_id' => 5017, 'image' => 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=300'],
-        1007 => ['id' => 507, 'name' => 'Vintage Polarized Aviator Sunglasses', 'variant_id' => 5018, 'image' => 'https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=300'],
-        1008 => ['id' => 508, 'name' => 'Water-Resistant Commuter Backpack', 'variant_id' => 5019, 'image' => 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=300'],
-        1009 => ['id' => 509, 'name' => 'Merino Wool Knit Beanie Hat', 'variant_id' => 5020, 'image' => 'https://images.unsplash.com/photo-1576871337622-98d48d1cf531?w=300'],
-        1010 => ['id' => 510, 'name' => 'Smart Fitness Tracker with HRM', 'variant_id' => 5021, 'image' => 'https://images.unsplash.com/photo-1575311373937-040b8e1fd5b6?w=300'],
+        1001 => ['id' => 501, 'name' => 'Classic Cotton Crewneck T-Shirt', 'variant_id' => 5012, 'image' => 'products/laptop.png'],
+        1002 => ['id' => 502, 'name' => 'Slim Fit Denim Jeans', 'variant_id' => 5013, 'image' => 'products/laptop.png'],
+        1003 => ['id' => 503, 'name' => 'Wireless Noise-Canceling Headphones', 'variant_id' => 5014, 'image' => 'products/laptop.png'],
+        1004 => ['id' => 504, 'name' => 'Breathable Running Sneakers', 'variant_id' => 5015, 'image' => 'products/laptop.png'],
+        1005 => ['id' => 505, 'name' => 'Leather Bifold Minimalist Wallet', 'variant_id' => 5016, 'image' => 'products/laptop.png'],
+        1006 => ['id' => 506, 'name' => 'Stainless Steel Insulated Water Bottle', 'variant_id' => 5017, 'image' => 'products/laptop.png'],
+        1007 => ['id' => 507, 'name' => 'Vintage Polarized Aviator Sunglasses', 'variant_id' => 5018, 'image' => 'products/laptop.png'],
+        1008 => ['id' => 508, 'name' => 'Water-Resistant Commuter Backpack', 'variant_id' => 5019, 'image' => 'products/laptop.png'],
+        1009 => ['id' => 509, 'name' => 'Merino Wool Knit Beanie Hat', 'variant_id' => 5020, 'image' => 'products/laptop.png'],
+        1010 => ['id' => 510, 'name' => 'Smart Fitness Tracker with HRM', 'variant_id' => 5021, 'image' => 'products/laptop.png'],
     ];
 
     public function run(): void
