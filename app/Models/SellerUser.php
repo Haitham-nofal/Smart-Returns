@@ -88,4 +88,8 @@ class SellerUser extends Authenticatable implements JWTSubject
     {
         return $this->hasMany(PasswordResetToken::class);
     }
+    public function isOwner(): bool
+{
+    return $this->role === 'owner';
+}
 }

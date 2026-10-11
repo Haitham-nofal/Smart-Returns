@@ -19,7 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
     __DIR__.'/../routes/channels.php',
     [
         'prefix' => 'api',
-        'middleware' => ['api', 'auth:sanctum'],
+        'middleware' => ['api', 'auth:api'],
     ],
 )
     ->withMiddleware(function (Middleware $middleware): void {
