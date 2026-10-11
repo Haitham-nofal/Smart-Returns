@@ -21,10 +21,10 @@ class AuthService
         if (!$user || !Hash::check($password, $user->password)) {
             throw new InvalidCredentialException;
         }
-        $user->load('seller');
-        if ($user->seller->status !== 'active') {
-            throw new InvalidCredentialException;
-        }
+        // $user->load('seller');
+        // if ($user->seller->status !== 'active') {
+        //     throw new InvalidCredentialException;
+        // }
         if ($user->two_factor_enabled) {
             if (!$user->two_factor_type) {
                 throw new RuntimeException('2fa type is not configure');
@@ -105,10 +105,10 @@ class AuthService
                 throw new RuntimeException('otp is expired');
             }
             $user = SellerUser::query()->findOrFail($challenge_token->seller_user_id);
-            $user->load('seller');
-            if ($user->seller->status !== 'active') {
-                throw  new InvalidCredentialException;
-            }
+            // $user->load('seller');
+            // if ($user->seller->status !== 'active') {
+            //     throw  new InvalidCredentialException;
+            // }
             $challenge_token->update(['verified_at' => now()]);
             $otp->update(['consumed_at' => now()]);
             $refreshToken = $this->createRefreshToken($user);
@@ -155,13 +155,14 @@ class AuthService
             if ($current_refresh_token->revoked_at !== null) {
                 throw new RuntimeException('refresh already used');
             }
-            $user = $current_refresh_token->sellerUser()->with('seller')->first();
+            // $user = $current_refresh_token->sellerUser->with('seller')->first();
+            $user = $current_refresh_token->sellerUser;
             if (!$user) {
                 throw new RuntimeException('User not found.');
             }
-            if ($user->seller->status !== 'active') {
-                throw new InvalidCredentialException;
-            }
+            // if ($user->seller->status !== 'active') {
+            //     throw new InvalidCredentialException;
+            // }
 
             $current_refresh_token->update([
                 'revoked_at' => now(),
