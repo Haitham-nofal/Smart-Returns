@@ -13,7 +13,7 @@ class ReturnRequestSeeder extends Seeder
     /**
      * Total demo returns generated across rolling 365 days.
      */
-    public const TOTAL_RETURNS = 280;
+    public const TOTAL_RETURNS = 360;
 
     /**
      * Realistic return reason rotation weights.
@@ -39,10 +39,10 @@ class ReturnRequestSeeder extends Seeder
         $customers = Customer::query()->orderBy('id')->limit(50)->get();
 
         // 2. Build buyer assignments across all 3 customer segments (50 distinct buyers):
-        // - 8 Loyal buyers (>= 5 returns): 204 returns
-        // - 15 Returning buyers (2-4 returns): 49 returns
+        // - 8 Loyal buyers (>= 5 returns): 285 returns
+        // - 15 Returning buyers (2-4 returns): 48 returns
         // - 27 New buyers (1 return): 27 returns
-        // Total = 280 returns
+        // Total = 360 returns
         $buyerAssignments = $this->buildBuyerAssignments($customers);
 
         // 3. Status progression distribution following realistic funnel drop-off
@@ -51,7 +51,7 @@ class ReturnRequestSeeder extends Seeder
         $reasonPool = self::WEIGHTED_REASONS;
         $reasonCount = count($reasonPool);
 
-        // 4. Orchestrate 280 Return Requests (RMA-DEMO-1001 to RMA-DEMO-1280)
+        // 4. Orchestrate 360 Return Requests (RMA-DEMO-1001 to RMA-DEMO-1360)
         for ($i = 0; $i < self::TOTAL_RETURNS; $i++) {
             $rmaNumber = 1001 + $i;
             $customer  = $buyerAssignments[$i];
@@ -101,33 +101,58 @@ class ReturnRequestSeeder extends Seeder
 
     /**
      * Compute natural date variance (peaks/valleys) across the 365-day rolling year.
-     * Preserves demo RMA 1001-1010 historical recency and introduces macro seasonality
-     * and micro weekly surges across the remaining timeline.
+     * Designates 4-6 high-volume peak days in the rolling 30-day window where daily returns
+     * across the store reach 20-30 requests, alongside moderate and quiet days.
      */
     private function calculateDaysAgo(int $index): int
     {
         // First 10 RMA numbers preserve historical scenario recency
         if ($index < 10) {
-            $demoRecency = [1, 2, 2, 3, 4, 4, 5, 6, 7, 8];
+            $demoRecency = [1, 2, 2, 4, 4, 4, 6, 7, 7, 8];
             return $demoRecency[$index];
         }
 
-        $idx = $index - 10; // 0 .. 269
-        if ($idx < 25) {
-            // Days 1..30 (recent month peak: ~35 returns)
-            $u = $idx / 24;
-            $day = (int) round(1 + 28 * $u + 2.0 * sin(4 * M_PI * $u));
-        } elseif ($idx < 53) {
-            // Days 31..60 (previous comparison period: ~28 returns)
-            $u = ($idx - 25) / 27;
+        $idx = $index - 10; // 0 .. 349
+        if ($idx < 130) {
+            // Days 1..30 (recent month: 5 major peaks reaching 18-21 requests/day + moderate & low clusters)
+            static $recentClusters = null;
+            if ($recentClusters === null) {
+                $clusterMap = [
+                    3  => 15,
+                    7  => 19,
+                    14 => 16,
+                    21 => 18,
+                    27 => 15,
+                    4  => 9,
+                    10 => 9,
+                    17 => 8,
+                    24 => 7,
+                    1  => 3,
+                    6  => 3,
+                    12 => 2,
+                    18 => 2,
+                    23 => 2,
+                    29 => 2,
+                ];
+                $recentClusters = [];
+                foreach ($clusterMap as $day => $count) {
+                    for ($c = 0; $c < $count; $c++) {
+                        $recentClusters[] = $day;
+                    }
+                }
+            }
+            return $recentClusters[$idx];
+        } elseif ($idx < 190) {
+            // Days 31..60 (previous comparison period: 60 returns with weekly clusters)
+            $u = ($idx - 130) / 59;
             $day = (int) round(31 + 28 * $u + 2.5 * sin(4 * M_PI * $u));
-        } elseif ($idx < 78) {
-            // Days 61..90 (quarterly comparison: ~25 returns)
-            $u = ($idx - 53) / 24;
+        } elseif ($idx < 240) {
+            // Days 61..90 (quarterly comparison: 50 returns)
+            $u = ($idx - 190) / 49;
             $day = (int) round(61 + 28 * $u + 2.5 * sin(4 * M_PI * $u));
         } else {
-            // Days 91..358 (seasonal waves, summer valley, Q4 holiday peaks: ~192 returns)
-            $u = ($idx - 78) / 191;
+            // Days 91..358 (seasonal waves, summer valley, Q4 holiday peaks: 110 returns)
+            $u = ($idx - 240) / 109;
             $season = 0.08 * sin(2 * M_PI * $u) + 0.05 * sin(6 * M_PI * $u);
             $day = (int) round(91 + 266 * ($u + $season));
         }
@@ -137,10 +162,10 @@ class ReturnRequestSeeder extends Seeder
 
     /**
      * Dynamically map return requests to 50 distinct customers ensuring:
-     * - 8 Loyal buyers (>= 5 returns): 204 total
-     * - 15 Returning buyers (2-4 returns): 49 total
+     * - 8 Loyal buyers (>= 5 returns): 285 total
+     * - 15 Returning buyers (2-4 returns): 48 total
      * - 27 New buyers (1 return): 27 total
-     * Total = 280 returns
+     * Total = 360 returns
      */
     private function buildBuyerAssignments($customers): array
     {
@@ -162,20 +187,20 @@ class ReturnRequestSeeder extends Seeder
             $loyal[1],     // 1010 (Loyal)
         ];
 
-        // Remaining 270 assignments:
-        // Loyal remaining counts: 42, 36, 26, 24, 20, 18, 16, 14 -> 196
-        $loyalCounts = [42, 36, 26, 24, 20, 18, 16, 14];
+        // Remaining 350 assignments:
+        // Loyal remaining counts: [55, 48, 42, 36, 30, 26, 22, 19] -> 278
+        $loyalCounts = [55, 48, 42, 36, 30, 26, 22, 19];
         $pool = [];
         foreach ($loyal as $k => $buyer) {
-            $count = $loyalCounts[$k] ?? 14;
+            $count = $loyalCounts[$k] ?? 19;
             for ($c = 0; $c < $count; $c++) {
                 $pool[] = $buyer;
             }
         }
 
-        // Returning remaining counts: returning[0,1] have 3 remaining, others have 4, 3, or 2
-        // Total = 3 + 3 + (5 * 4) + (5 * 3) + (3 * 2) = 47
-        $returningCounts = [3, 3, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 2, 2, 2];
+        // Returning remaining counts: returning[0,1] have 2 remaining (total 3),
+        // returning[2..6] have 4, returning[7..11] have 3, returning[12..14] have 2 -> 45
+        $returningCounts = [2, 2, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 2, 2, 2];
         foreach ($returning as $k => $buyer) {
             $count = $returningCounts[$k] ?? 2;
             for ($c = 0; $c < $count; $c++) {
@@ -208,7 +233,7 @@ class ReturnRequestSeeder extends Seeder
     /**
      * Build status progression distribution:
      * First 10 RMA numbers preserve historical scenarios,
-     * remaining 270 follow realistic funnel drop-off order.
+     * remaining 350 follow realistic funnel drop-off order.
      */
     private function buildStatusDistribution(): array
     {
@@ -225,15 +250,15 @@ class ReturnRequestSeeder extends Seeder
             'refunded',   // 1010
         ];
 
-        // 270 records: 17 pending, 20 approved, 20 in_transit, 22 received, 173 refunded, 11 rejected, 7 cancelled
+        // 350 records: 22 pending, 25 approved, 25 in_transit, 28 received, 225 refunded, 15 rejected, 10 cancelled
         $pool = [];
-        for ($k = 0; $k < 17; $k++)  $pool[] = 'pending';
-        for ($k = 0; $k < 20; $k++)  $pool[] = 'approved';
-        for ($k = 0; $k < 20; $k++)  $pool[] = 'in_transit';
-        for ($k = 0; $k < 22; $k++)  $pool[] = 'received';
-        for ($k = 0; $k < 173; $k++) $pool[] = 'refunded';
-        for ($k = 0; $k < 11; $k++)  $pool[] = 'rejected';
-        for ($k = 0; $k < 7; $k++)   $pool[] = 'cancelled';
+        for ($k = 0; $k < 22; $k++)  $pool[] = 'pending';
+        for ($k = 0; $k < 25; $k++)  $pool[] = 'approved';
+        for ($k = 0; $k < 25; $k++)  $pool[] = 'in_transit';
+        for ($k = 0; $k < 28; $k++)  $pool[] = 'received';
+        for ($k = 0; $k < 225; $k++) $pool[] = 'refunded';
+        for ($k = 0; $k < 15; $k++)  $pool[] = 'rejected';
+        for ($k = 0; $k < 10; $k++)  $pool[] = 'cancelled';
 
         $total = count($pool);
         $interleaved = [];

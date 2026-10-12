@@ -61,8 +61,18 @@ class ReturnItemSeeder extends Seeder
                 ->forReturnRequest($returnRequest)
                 ->forCatalogProduct($productId);
 
-            // Quantity & Inspection results
-            $quantity    = ($rmaNumber % 14 === 0) ? 2 : 1;
+            // Quantity & Inspection results (natural multi-unit clustering for top products)
+            if ($productId === 501) {
+                // High-turnover apparel orders: occasional 2-pack/multi-size return
+                $quantity = ($rmaNumber % 7 === 0 || $rmaNumber % 3 === 0) ? 2 : 1;
+            } elseif ($productId === 503) {
+                // Electronics: occasional multi-unit return
+                $quantity = ($rmaNumber % 3 === 0) ? 2 : 1;
+            } elseif ($productId === 504) {
+                $quantity = ($rmaNumber % 4 === 0) ? 2 : 1;
+            } else {
+                $quantity = ($rmaNumber % 14 === 0) ? 2 : 1;
+            }
             $status      = $returnRequest->status;
             $isCompleted = in_array($status, ['received', 'refunded'], true);
             $isDefect    = ($returnRequest->reason_code === 'product_defect');
