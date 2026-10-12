@@ -10,19 +10,12 @@ use Illuminate\Database\Seeder;
 class ReturnItemSeeder extends Seeder
 {
     /**
-     * Skewed product distribution so top products (501, 503, 504) repeat heavily to produce rich sparklines.
+     * Long-tail catalog products (15 items) that appear occasionally.
      */
-    private const SKEWED_PRODUCT_IDS = [
-        501, 501, 501, 501, // ~23.5% (T-Shirt)
-        503, 503, 503,      // ~17.6% (Headphones)
-        504, 504, 504,      // ~17.6% (Sneakers)
-        502,                // ~5.9%  (Jeans)
-        505,                // ~5.9%  (Wallet)
-        506,                // ~5.9%  (Water Bottle)
-        507,                // ~5.9%  (Sunglasses)
-        508,                // ~5.9%  (Backpack)
-        509,                // ~5.9%  (Beanie)
-        510,                // ~5.9%  (Fitness Tracker)
+    private const LONG_TAIL_PRODUCT_IDS = [
+        505, 506, 507, 508, 509,
+        511, 512, 513, 514, 515,
+        516, 517, 518, 519, 520,
     ];
 
     public function run(): void
@@ -33,17 +26,35 @@ class ReturnItemSeeder extends Seeder
             ->orderBy('id', 'ASC')
             ->get();
 
-        $skewCount = count(self::SKEWED_PRODUCT_IDS);
+        $longTailCount = count(self::LONG_TAIL_PRODUCT_IDS);
+        $longTailIndex = 0;
+
+        // Build 35-slot Pareto distribution block (Top 5 leaders account for ~74% of returns):
+        // 501: 8 times (~23%), 503: 6 times (~17%), 504: 5 times (~14%), 502: 4 times (~11%), 510: 3 times (~9%),
+        // + 9 rotating slots for the remaining 15 long-tail catalog items.
+        $paretoPattern = [
+            501, 503, 501, 504, 502, 501, null,
+            503, 510, 501, 504, 503, 502, null,
+            501, 504, 503, null, 501, 502, 510,
+            504, 501, null, 503, 502, 504, null,
+            501, 503, 510, null, 501, null, null,
+        ];
+        $patternLength = count($paretoPattern);
 
         foreach ($returnRequests as $returnRequest) {
             $rmaNumber = (int) str_replace('RMA-DEMO-', '', $returnRequest->rma_no);
 
-            // Determine product ID
+            // Preserve historical product IDs for original 10 demo RMAs (501..510)
             if ($rmaNumber >= 1001 && $rmaNumber <= 1010) {
                 $productId = 500 + ($rmaNumber - 1000);
             } else {
-                $skewIndex = ($rmaNumber - 1011) % $skewCount;
-                $productId = self::SKEWED_PRODUCT_IDS[$skewIndex];
+                $slot = $paretoPattern[($rmaNumber - 1011) % $patternLength];
+                if ($slot !== null) {
+                    $productId = $slot;
+                } else {
+                    $productId = self::LONG_TAIL_PRODUCT_IDS[$longTailIndex % $longTailCount];
+                    $longTailIndex++;
+                }
             }
 
             $factory = ReturnItem::factory()
@@ -57,9 +68,9 @@ class ReturnItemSeeder extends Seeder
             $isDefect    = ($returnRequest->reason_code === 'product_defect');
 
             if ($isCompleted) {
-                if ($isDefect && ($rmaNumber % 3 === 0)) {
+                if ($isDefect && ($rmaNumber % 4 === 0)) {
                     $factory = $factory->rejectedInspection();
-                } elseif ($rmaNumber % 9 === 0) {
+                } elseif ($rmaNumber % 8 === 0) {
                     $factory = $factory->acceptedWithDeduction();
                 } else {
                     $factory = $factory->accepted();
