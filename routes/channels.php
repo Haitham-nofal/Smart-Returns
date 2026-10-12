@@ -23,7 +23,7 @@ Broadcast::channel('chat.{chatId}', function (
         return false;
     }
 
-    // The owner can access every support chat.
+    // The owner can access every support chat. 
     if ($user->isOwner()) {
         return true;
     }
