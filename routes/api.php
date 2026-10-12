@@ -103,26 +103,50 @@ Route::middleware('auth:api')->group(function (): void {
 |--------------------------------------------------------------------------
 */
 
+
+ 
+
 Route::middleware('auth:api')
     ->prefix('chats')
     ->controller(ChatController::class)
     ->group(function (): void {
         // Open or retrieve a chat for a support ticket
-        Route::post('/tickets/{ticket}', 'openForTicket')
-            ->name('api.chats.open');
+        Route::post(
+            '/tickets/{ticketId}',
+            'openForTicket'
+        )->name('api.chats.open');
 
         // Retrieve chat messages
-        Route::get('/{chat}/messages', 'indexMessages')
-            ->name('api.chats.messages.index');
+        Route::get(
+            '/{chatId}/messages',
+            'indexMessages'
+        )->name('api.chats.messages.index');
 
         // Send a message
-        Route::post('/{chat}/messages', 'storeMessage')
-            ->name('api.chats.messages.store');
+        Route::post(
+            '/{chatId}/messages',
+            'storeMessage'
+        )->name('api.chats.messages.store');
 
         // Mark messages as read
-        Route::post('/{chat}/read', 'markAsRead')
-            ->name('api.chats.read');
+        Route::post(
+            '/{chatId}/read',
+            'markAsRead'
+        )->name('api.chats.read');
+
+        // Update a message
+        Route::patch(
+            '/{chatId}/messages/{messageId}',
+            'updateMessage'
+        )->name('api.chats.messages.update');
+
+        // Delete a message
+        Route::delete(
+            '/{chatId}/messages/{messageId}',
+            'destroyMessage'
+        )->name('api.chats.messages.destroy');
     });
+
 /*
 |--------------------------------------------------------------------------
 | Support Tickets
