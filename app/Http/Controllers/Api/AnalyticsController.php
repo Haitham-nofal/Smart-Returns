@@ -3,6 +3,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Analytics\ReturnAnalyticsRequest;
+use App\Http\Resources\Analytics\ReturnCustomerResource;
+use App\Http\Resources\Analytics\ReturnProductResource;
+use App\Http\Resources\Analytics\ReturnReasonResource;
 use App\Services\Analysis\ReturnAnalyticsService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -25,24 +28,30 @@ class AnalyticsController extends Controller
 
     public function returnsByReason(ReturnAnalyticsRequest $request): JsonResponse
     {
+        $data = $this->analyticsService->getReturnsByReason($this->resolveSellerId($request), $request->validated());
+
         return $this->successResponse(
-            $this->analyticsService->getReturnsByReason($this->resolveSellerId($request), $request->validated()),
+            ReturnReasonResource::collection(collect($data)),
             'Returns by reason retrieved successfully'
         );
     }
 
     public function returnsByProduct(ReturnAnalyticsRequest $request): JsonResponse
     {
+        $data = $this->analyticsService->getReturnsByProduct($this->resolveSellerId($request), $request->validated());
+
         return $this->successResponse(
-            $this->analyticsService->getReturnsByProduct($this->resolveSellerId($request), $request->validated()),
+            ReturnProductResource::collection(collect($data)),
             'Returns by product retrieved successfully'
         );
     }
 
     public function returnsByCustomer(ReturnAnalyticsRequest $request): JsonResponse
     {
+        $data = $this->analyticsService->getReturnsByCustomer($this->resolveSellerId($request), $request->validated());
+
         return $this->successResponse(
-            $this->analyticsService->getReturnsByCustomer($this->resolveSellerId($request), $request->validated()),
+            new ReturnCustomerResource($data),
             'Returns by customer retrieved successfully'
         );
     }

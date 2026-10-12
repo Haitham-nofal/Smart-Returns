@@ -112,19 +112,21 @@ class ReturnAnalyticsService
         $totalCount = $records->sum('count');
 
         return $records->map(function ($row) use ($totalCount) {
+            $key   = (string) $row->reason_code;
+            $count = (int) $row->count;
+
             return [
-                'reason'     => $row->reason_code,
-                'count'      => (int) $row->count,
+                'key'        => $key,
+                'label'      => ucwords(str_replace('_', ' ', $key)),
+                'count'      => $count,
                 'percentage' => $totalCount > 0
-                    ? round(($row->count / $totalCount) * 100, 1)
-                    : 0,
+                    ? round(($count / $totalCount) * 100, 1)
+                    : 0.0,
+                'reason'     => $key, // backwards compatibility alias
             ];
         })->values()->toArray();
     }
 
-    /**
-     * Get highest returned products including their return trends (N+1 query avoided).
-     */
     /**
      * Get highest returned products including their return trends and SRS-compliant return rate.
      */
@@ -213,10 +215,13 @@ class ReturnAnalyticsService
                 }
             }
 
+            $imageUrl = $item->product_image ?? 'https://placehold.co/100x100?text=Product';
+
             return [
                 'product_id'        => (int) $item->product_id,
                 'product_name'      => $item->product_name ?? (string) $item->product_id,
-                'product_image'     => $item->product_image ?? 'https://placehold.co/100x100?text=Product',
+                'product_image'     => $imageUrl,
+                'product_image_url' => $imageUrl, // backwards compatibility alias
                 'number_of_returns' => $returnedUnits,
                 'delivered_units'   => $deliveredUnits,
                 'return_rate'       => $returnRate,
@@ -277,18 +282,21 @@ class ReturnAnalyticsService
                     'label'      => 'New Customers',
                     'count'      => $newCustomers,
                     'percentage' => $calcPercentage($newCustomers),
+                    'segment'    => 'new_customers', // backwards compatibility alias
                 ],
                 [
                     'key'        => 'returning_customers',
                     'label'      => 'Returning Customers',
                     'count'      => $returningCust,
                     'percentage' => $calcPercentage($returningCust),
+                    'segment'    => 'returning_customers', // backwards compatibility alias
                 ],
                 [
                     'key'        => 'loyal_customers',
                     'label'      => 'Loyal Customers',
                     'count'      => $loyalCustomers,
                     'percentage' => $calcPercentage($loyalCustomers),
+                    'segment'    => 'loyal_customers', // backwards compatibility alias
                 ],
             ],
         ];
