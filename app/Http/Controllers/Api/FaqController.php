@@ -6,15 +6,16 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\FilterFaqRequest;
 use App\Http\Resources\FaqResource;
 use App\Models\Faq;
-use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use App\Traits\ApiResponse;
+use Illuminate\Http\JsonResponse;
 
 class FaqController extends Controller
 {
-    public function index(FilterFaqRequest $request): AnonymousResourceCollection
+    use ApiResponse;
+
+    public function index(FilterFaqRequest $request): JsonResponse
     {
         $category = $request->validated('category');
-
 
         $faqs = Faq::query()
             ->where('is_active', true)
@@ -26,6 +27,9 @@ class FaqController extends Controller
             ->orderBy('id')
             ->get();
 
-        return FaqResource::collection($faqs);
+        return $this->successResponse(
+            data: FaqResource::collection($faqs),
+            message: 'FAQs retrieved successfully.'
+        );
     }
 }
