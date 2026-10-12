@@ -10,44 +10,54 @@ use Illuminate\Database\Seeder;
 
 class ReturnRequestSeeder extends Seeder
 {
+    /**
+     * Total demo returns generated across rolling 365 days.
+     */
+    public const TOTAL_RETURNS = 360;
+
+    /**
+     * Realistic return reason rotation weights.
+     */
+    private const WEIGHTED_REASONS = [
+        'size_mismatch', 'size_mismatch', 'size_mismatch',
+        'customer_changed_mind', 'customer_changed_mind',
+        'product_defect', 'product_defect',
+        'not_as_described',
+        'wrong_item',
+    ];
+
     public function run(): void
     {
         $seller = Seller::query()->where('email', 'demo-seller@example.com')->firstOrFail();
         $policy = $seller->returnPolicies()->where('version', 1)->first()
             ?? $seller->returnPolicies()->firstOrFail();
 
-        // 1. Ensure dynamic customer pool exists
-        if (Customer::query()->count() < 35) {
+        // 1. Ensure distinct customer pool exists (50 buyers)
+        if (Customer::query()->count() < 50) {
             $this->call(CustomerSeeder::class);
         }
-        $customers = Customer::query()->orderBy('id')->get();
+        $customers = Customer::query()->orderBy('id')->limit(50)->get();
 
-        // 2. Build customer assignments to strictly support segmentation:
-        // - 3 Loyal customers (>= 5 returns): 85 returns
-        // - 6 Returning customers (2-4 returns): 19 returns
-        // - 26 New customers (exactly 1 return): 26 returns
-        // Total = 130 returns
+        // 2. Build buyer assignments across all 3 customer segments (50 distinct buyers):
+        // - 8 Loyal buyers (>= 5 returns): 285 returns
+        // - 15 Returning buyers (2-4 returns): 48 returns
+        // - 27 New buyers (1 return): 27 returns
+        // Total = 360 returns
         $buyerAssignments = $this->buildBuyerAssignments($customers);
 
-        // 3. Status progression distribution
+        // 3. Status progression distribution following realistic funnel drop-off
         $statusDistribution = $this->buildStatusDistribution();
 
-        // Reason rotation pool from Factory definitions
-        $reasons = array_keys(ReturnRequestFactory::REASON_TEMPLATES);
-        $reasonCount = count($reasons);
+        $reasonPool = self::WEIGHTED_REASONS;
+        $reasonCount = count($reasonPool);
 
-        // 4. Orchestrate 130 Return Requests (RMA-DEMO-1001 to RMA-DEMO-1130)
-        // Cleanly spread across the full rolling 365-day year
-        for ($i = 0; $i < 130; $i++) {
+        // 4. Orchestrate 360 Return Requests (RMA-DEMO-1001 to RMA-DEMO-1360)
+        for ($i = 0; $i < self::TOTAL_RETURNS; $i++) {
             $rmaNumber = 1001 + $i;
             $customer  = $buyerAssignments[$i];
             $status    = $statusDistribution[$i];
-            $reason    = $reasons[$i % $reasonCount];
-
-            // Distribute dates smoothly across the 365 days (1 to 355 days ago)
-            $baseDaysAgo = (int) round(($i / 129) * 350) + 1;
-            $jitter      = ($i % 5) - 2;
-            $daysAgo     = max(1, min(358, $baseDaysAgo + $jitter));
+            $reason    = $reasonPool[$i % $reasonCount];
+            $daysAgo   = $this->calculateDaysAgo($i);
 
             $factory = ReturnRequest::factory()
                 ->forSeller($seller)
@@ -90,19 +100,81 @@ class ReturnRequestSeeder extends Seeder
     }
 
     /**
-     * Dynamically map return requests to customers ensuring:
-     * - 3 Loyal buyers (>= 5 returns): 85 total
-     * - 6 Returning buyers (2-4 returns): 19 total
-     * - 26 New buyers (1 return): 26 total
+     * Compute natural date variance (peaks/valleys) across the 365-day rolling year.
+     * Designates 4-6 high-volume peak days in the rolling 30-day window where daily returns
+     * across the store reach 20-30 requests, alongside moderate and quiet days.
+     */
+    private function calculateDaysAgo(int $index): int
+    {
+        // First 10 RMA numbers preserve historical scenario recency
+        if ($index < 10) {
+            $demoRecency = [1, 2, 2, 4, 4, 4, 6, 7, 7, 8];
+            return $demoRecency[$index];
+        }
+
+        $idx = $index - 10; // 0 .. 349
+        if ($idx < 130) {
+            // Days 1..30 (recent month: 5 major peaks reaching 18-21 requests/day + moderate & low clusters)
+            static $recentClusters = null;
+            if ($recentClusters === null) {
+                $clusterMap = [
+                    3  => 15,
+                    7  => 19,
+                    14 => 16,
+                    21 => 18,
+                    27 => 15,
+                    4  => 9,
+                    10 => 9,
+                    17 => 8,
+                    24 => 7,
+                    1  => 3,
+                    6  => 3,
+                    12 => 2,
+                    18 => 2,
+                    23 => 2,
+                    29 => 2,
+                ];
+                $recentClusters = [];
+                foreach ($clusterMap as $day => $count) {
+                    for ($c = 0; $c < $count; $c++) {
+                        $recentClusters[] = $day;
+                    }
+                }
+            }
+            return $recentClusters[$idx];
+        } elseif ($idx < 190) {
+            // Days 31..60 (previous comparison period: 60 returns with weekly clusters)
+            $u = ($idx - 130) / 59;
+            $day = (int) round(31 + 28 * $u + 2.5 * sin(4 * M_PI * $u));
+        } elseif ($idx < 240) {
+            // Days 61..90 (quarterly comparison: 50 returns)
+            $u = ($idx - 190) / 49;
+            $day = (int) round(61 + 28 * $u + 2.5 * sin(4 * M_PI * $u));
+        } else {
+            // Days 91..358 (seasonal waves, summer valley, Q4 holiday peaks: 110 returns)
+            $u = ($idx - 240) / 109;
+            $season = 0.08 * sin(2 * M_PI * $u) + 0.05 * sin(6 * M_PI * $u);
+            $day = (int) round(91 + 266 * ($u + $season));
+        }
+
+        return max(1, min(358, $day));
+    }
+
+    /**
+     * Dynamically map return requests to 50 distinct customers ensuring:
+     * - 8 Loyal buyers (>= 5 returns): 285 total
+     * - 15 Returning buyers (2-4 returns): 48 total
+     * - 27 New buyers (1 return): 27 total
+     * Total = 360 returns
      */
     private function buildBuyerAssignments($customers): array
     {
-        $loyal     = $customers->slice(0, 3)->values();
-        $returning = $customers->slice(3, 6)->values();
-        $new       = $customers->slice(9, 26)->values();
+        $loyal     = $customers->slice(0, 8)->values();
+        $returning = $customers->slice(8, 15)->values();
+        $new       = $customers->slice(23, 27)->values();
 
         // First 10 historical demo RMA buyers
-        $assignments = [
+        $firstTen = [
             $loyal[0],     // 1001 (Loyal)
             $loyal[1],     // 1002 (Loyal)
             $loyal[2],     // 1003 (Loyal)
@@ -115,58 +187,53 @@ class ReturnRequestSeeder extends Seeder
             $loyal[1],     // 1010 (Loyal)
         ];
 
-        // Remaining 120 assignments:
-        // Loyal remaining: loyal[0] (31), loyal[1] (25), loyal[2] (21) -> total 77
-        // Returning remaining: returning[0] (3), returning[1] (2), returning[2..5] (3 each) -> total 17
-        // New remaining: new[0..25] (1 each) -> total 26
-        // Total = 77 + 17 + 26 = 120
+        // Remaining 350 assignments:
+        // Loyal remaining counts: [55, 48, 42, 36, 30, 26, 22, 19] -> 278
+        $loyalCounts = [55, 48, 42, 36, 30, 26, 22, 19];
         $pool = [];
-
-        for ($k = 0; $k < 31; $k++) {
-            $pool[] = $loyal[0];
-        }
-        for ($k = 0; $k < 25; $k++) {
-            $pool[] = $loyal[1];
-        }
-        for ($k = 0; $k < 21; $k++) {
-            $pool[] = $loyal[2];
-        }
-        for ($k = 0; $k < 3; $k++) {
-            $pool[] = $returning[0];
-        }
-        for ($k = 0; $k < 2; $k++) {
-            $pool[] = $returning[1];
-        }
-        for ($r = 2; $r <= 5; $r++) {
-            for ($k = 0; $k < 3; $k++) {
-                $pool[] = $returning[$r];
+        foreach ($loyal as $k => $buyer) {
+            $count = $loyalCounts[$k] ?? 19;
+            for ($c = 0; $c < $count; $c++) {
+                $pool[] = $buyer;
             }
         }
+
+        // Returning remaining counts: returning[0,1] have 2 remaining (total 3),
+        // returning[2..6] have 4, returning[7..11] have 3, returning[12..14] have 2 -> 45
+        $returningCounts = [2, 2, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 2, 2, 2];
+        foreach ($returning as $k => $buyer) {
+            $count = $returningCounts[$k] ?? 2;
+            for ($c = 0; $c < $count; $c++) {
+                $pool[] = $buyer;
+            }
+        }
+
+        // New buyers: exactly 1 return each (27)
         foreach ($new as $singleBuyer) {
             $pool[] = $singleBuyer;
         }
 
         // Interleave smoothly across the timeline
-        $chunkSize = count($pool);
+        $total = count($pool);
         $interleaved = [];
-        $stride = 17;
+        $stride = 31;
         $visited = [];
-        for ($m = 0; $m < $chunkSize; $m++) {
-            $target = ($m * $stride) % $chunkSize;
+        for ($m = 0; $m < $total; $m++) {
+            $target = ($m * $stride) % $total;
             while (isset($visited[$target])) {
-                $target = ($target + 1) % $chunkSize;
+                $target = ($target + 1) % $total;
             }
             $visited[$target] = true;
             $interleaved[] = $pool[$target];
         }
 
-        return array_merge($assignments, $interleaved);
+        return array_merge($firstTen, $interleaved);
     }
 
     /**
      * Build status progression distribution:
      * First 10 RMA numbers preserve historical scenarios,
-     * remaining 120 follow funnel drop-off order.
+     * remaining 350 follow realistic funnel drop-off order.
      */
     private function buildStatusDistribution(): array
     {
@@ -183,33 +250,19 @@ class ReturnRequestSeeder extends Seeder
             'refunded',   // 1010
         ];
 
-        // 120 records: 45 refunded, 18 received, 18 in_transit, 15 approved, 12 pending, 6 rejected, 6 cancelled
+        // 350 records: 22 pending, 25 approved, 25 in_transit, 28 received, 225 refunded, 15 rejected, 10 cancelled
         $pool = [];
-        for ($k = 0; $k < 45; $k++) {
-            $pool[] = 'refunded';
-        }
-        for ($k = 0; $k < 18; $k++) {
-            $pool[] = 'received';
-        }
-        for ($k = 0; $k < 18; $k++) {
-            $pool[] = 'in_transit';
-        }
-        for ($k = 0; $k < 15; $k++) {
-            $pool[] = 'approved';
-        }
-        for ($k = 0; $k < 12; $k++) {
-            $pool[] = 'pending';
-        }
-        for ($k = 0; $k < 6; $k++) {
-            $pool[] = 'rejected';
-        }
-        for ($k = 0; $k < 6; $k++) {
-            $pool[] = 'cancelled';
-        }
+        for ($k = 0; $k < 22; $k++)  $pool[] = 'pending';
+        for ($k = 0; $k < 25; $k++)  $pool[] = 'approved';
+        for ($k = 0; $k < 25; $k++)  $pool[] = 'in_transit';
+        for ($k = 0; $k < 28; $k++)  $pool[] = 'received';
+        for ($k = 0; $k < 225; $k++) $pool[] = 'refunded';
+        for ($k = 0; $k < 15; $k++)  $pool[] = 'rejected';
+        for ($k = 0; $k < 10; $k++)  $pool[] = 'cancelled';
 
         $total = count($pool);
         $interleaved = [];
-        $stride = 19;
+        $stride = 29;
         $visited = [];
         for ($m = 0; $m < $total; $m++) {
             $target = ($m * $stride) % $total;

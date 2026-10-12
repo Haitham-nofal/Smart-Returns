@@ -10,7 +10,7 @@ class CustomerSeeder extends Seeder
     public function run(): void
     {
         $existingCount = Customer::query()->count();
-        $targetCount   = 35;
+        $targetCount   = 50;
 
         if ($existingCount < $targetCount) {
             Customer::factory()

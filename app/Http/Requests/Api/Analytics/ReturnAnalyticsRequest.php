@@ -27,6 +27,8 @@ class ReturnAnalyticsRequest extends FormRequest
             'from_date' => ['nullable', 'required_if:period,custom', 'date_format:Y-m-d'],
             'to_date'   => ['nullable', 'required_if:period,custom', 'date_format:Y-m-d', 'after_or_equal:from_date'],
             'seller_id' => ['nullable', 'integer', 'exists:sellers,id'],
+            'sort_by'   => ['nullable', 'string', 'in:count,return_rate,rate'],
+            'limit'     => ['nullable', 'integer', 'min:1', 'max:50'],
         ];
     }
 
