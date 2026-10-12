@@ -61,7 +61,7 @@ class OverviewService
             ->select(
                 'return_items.product_id',
                 'return_items.product_name',
-                'return_items.product_image_url',
+                'return_items.product_image_url as product_image',
                 DB::raw('SUM(return_items.quantity) as total_quantity_returned'),
                 DB::raw('COUNT(return_items.id) as number_of_returns')
             )
@@ -144,7 +144,7 @@ class OverviewService
             ? round(($diff / $previousTotal) * 100, 2)
             : ($totalReturns > 0 ? 100.0 : 0.0);
 
-        
+
         $trendStatus = 'flat';
         if ($totalReturns > $previousTotal) {
             $trendStatus = 'up';
