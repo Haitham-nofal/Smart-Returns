@@ -1,4 +1,3 @@
-
 <?php
 
 use App\Http\Controllers\NotificationController;
@@ -14,6 +13,7 @@ use App\Http\Controllers\Api\ExchangeController;
 use App\Http\Controllers\Api\RefundController;
 use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\FaqController;
+use App\Http\Controllers\Api\ContactChannelController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -168,3 +168,6 @@ Route::middleware('auth:api')->group(function (): void {
 |--------------------------------------------------------------------------
 */
 Route::get('/faqs', [FaqController::class, 'index']);
+
+// Contact Channels
+Route ::get('/contact-channels', [ContactChannelController::class, 'index']);
