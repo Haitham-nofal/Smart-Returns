@@ -28,8 +28,7 @@ class FaqController extends Controller
             ->get();
 
         return $this->successResponse(
-            data: FaqResource::collection($faqs),
-            message: 'FAQs retrieved successfully.'
+            data: FaqResource::collection($faqs)
         );
     }
 }

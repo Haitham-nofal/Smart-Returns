@@ -163,18 +163,14 @@ Route::middleware('auth:api')->group(function (): void {
     );
 });
 
-/*
-|--------------------------------------------------------------------------
-| FAQs
-|--------------------------------------------------------------------------
-*/
-Route::get('/faqs', [FaqController::class, 'index']);
-
-// Contact Channels
-Route ::get('/contact-channels', [ContactChannelController::class, 'index']);
-
-
 Route::middleware('auth:api')->group(function (): void {
+
+    // FAQs
+    Route::get('/faqs', [FaqController::class, 'index']);
+
+    // Contact Channels
+    Route ::get('/contact-channels', [ContactChannelController::class, 'index']);
+    
     // Contact Messages
     Route::post('/contact-messages', [ContactMessageController::class, 'store']);
 });
