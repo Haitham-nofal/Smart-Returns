@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\RefundController;
 use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\FaqController;
 use App\Http\Controllers\Api\ContactChannelController;
+use App\Http\Controllers\Api\ContactMessageController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -171,3 +172,9 @@ Route::get('/faqs', [FaqController::class, 'index']);
 
 // Contact Channels
 Route ::get('/contact-channels', [ContactChannelController::class, 'index']);
+
+
+Route::middleware('auth:api')->group(function (): void {
+    // Contact Messages
+    Route::post('/contact-messages', [ContactMessageController::class, 'store']);
+});
