@@ -42,7 +42,7 @@ class OverviewService
 
         // 2. Return Reasons
         $reasons = (clone $query)
-            ->select("reason_code as reason", DB::raw('COUNT(*) as count'))
+            ->select("reason_code as label", DB::raw('COUNT(*) as count'))
             ->groupBy("reason_code")
             ->get()
             ->map(function ($item) use ($totalReturns) {
