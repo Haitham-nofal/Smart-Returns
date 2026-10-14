@@ -68,18 +68,34 @@ class RefundRepository implements RefundRepositoryInterface
         // Search
         if (!empty($filters['search'])) {
             $search = trim($filters['search']);
-            $query->where(function ($q) use ($search) {
-                if (is_numeric($search)) {
-                    $q->where('id', (int) $search)
-                      ->orWhere('order_id', $search);
-                } else {
+            $cleanOrderId = preg_replace('/^#?ORD[-_]?/i', '', $search);
+
+            $query->where(function ($q) use ($search, $cleanOrderId) {
+                // Search by Order ID (supports formatted '#ORD...' or raw digits)
+                if ($cleanOrderId !== '' && is_numeric($cleanOrderId)) {
+                    $q->where('order_id', $cleanOrderId)
+                      ->orWhere('id', (int) $cleanOrderId);
+                } elseif (is_numeric($search)) {
                     $q->where('order_id', $search)
-                      ->orWhere('reason', 'like', "%{$search}%");
+                      ->orWhere('id', (int) $search);
+                } else {
+                    $q->where('order_id', 'like', "%{$cleanOrderId}%");
                 }
 
-                $q->orWhereHas('returnRequest', function ($sub) use ($search) {
-                    $sub->where('rma_no', $search);
+                // Search by Customer Name
+                $q->orWhereHas('returnRequest.customer', function ($sub) use ($search) {
+                    $sub->where('name', 'like', "%{$search}%");
                 });
+
+                // Search by RMA Number or return reason
+                $q->orWhereHas('returnRequest', function ($sub) use ($search) {
+                    $sub->where('rma_no', 'like', "%{$search}%")
+                        ->orWhere('reason_code', 'like', "%{$search}%")
+                        ->orWhere('reason_text', 'like', "%{$search}%");
+                });
+
+                // Search by Refund Reason
+                $q->orWhere('reason', 'like', "%{$search}%");
             });
         }
 

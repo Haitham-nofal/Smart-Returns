@@ -11,46 +11,63 @@ class RefundSeeder extends Seeder
     public function run(): void
     {
         $seller = Seller::where('email', 'demo-seller@example.com')->firstOrFail();
+
+        // 15 realistic refund scenarios across all status tabs (completed, pending, failed, escalated)
+        // With complete fields (no nulls for reason, idempotency_key, gateway_reference, or failure_reason where applicable)
         $scenarios = [
-            1001 => ['pending', null, 899],
-            1002 => ['refunded', 'completed', 1200],
-            1003 => ['approved', null, 350],
-            1004 => ['in_transit', null, 650],
-            1005 => ['received', 'pending', 800],
-            1006 => ['received', 'failed', 500],
-            1007 => ['rejected', null, 250],
-            1008 => ['cancelled', null, 450],
-            1009 => ['refunded', 'completed', 1000],
-            1010 => ['refunded', 'completed', 600],
+            1002 => ['completed', 1200, 'card',          'Product Defect',         null],
+            1005 => ['pending',   800,  'wallet',        'Missing Accessories',    null],
+            1006 => ['failed',    500,  'card',          'Quality Not Expected',   'Payment provider timeout / gateway unavailable.'],
+            1009 => ['completed', 1000, 'card',          'Defective Speaker',      null],
+            1010 => ['completed', 600,  'bank_transfer', 'Wrong Variant Sent',     null],
+            1011 => ['completed', 1450, 'card',          'Defective Battery',      null],
+            1012 => ['pending',   920,  'wallet',        'Size Incompatibility',   null],
+            1013 => ['completed', 1100, 'card',          'Delayed Delivery',       null],
+            1014 => ['failed',    740,  'card',          'Wrong Item Delivered',   'Card expired or insufficient funds in issuer account.'],
+            1015 => ['completed', 1350, 'store_credit',  'Hardware Defect',        null],
+            1016 => ['pending',   480,  'wallet',        'Missing Parts',          null],
+            1017 => ['completed', 1600, 'card',          'Optical Camera Defect',  null],
+            1018 => ['escalated', 2100, 'card',          'Motherboard Failure',    'Auto-escalated: 3 consecutive gateway payment retries failed.'],
+            1019 => ['completed', 850,  'bank_transfer', 'Customer Changed Mind',  null],
+            1020 => ['pending',   670,  'wallet',        'Duplicate Gift Order',   null],
         ];
 
-        foreach ($scenarios as $number => [$status, $refundStatus, $amount]) {
-            $return = $seller->returnRequests()->where('rma_no', 'RMA-DEMO-'.$number)->firstOrFail();
-            if ($refundStatus !== null) {
-                $isHistorical = $number > 1008;
-                $createdAt = $isHistorical ? now()->subDays(42 + ($number - 1009) * 5) : now()->subDays(($number % 8) + 3);
-                $refundedAt = $refundStatus === 'completed'
-                    ? ($isHistorical ? now()->subDays(41 + ($number - 1009) * 5) : now()->subDay())
-                    : null;
+        foreach ($scenarios as $number => [$status, $amount, $method, $reason, $failureReason]) {
+            $return = $seller->returnRequests()->where('rma_no', 'RMA-DEMO-' . $number)->firstOrFail();
 
-                $refund = Refund::firstOrCreate(['return_id' => $return->id], [
-                    'seller_id' => $seller->id,
-                    'order_id' => $return->order_id,
-                    'original_amount' => $amount,
-                    'refund_amount' => $amount,
-                    'method' => $refundStatus === 'pending' ? 'wallet' : 'card',
-                    'status' => $refundStatus,
-                    'failure_reason' => $refundStatus === 'failed' ? 'Payment provider temporarily unavailable.' : null,
-                    'retries_count' => $refundStatus === 'failed' ? 1 : 0,
-                    'refunded_at' => $refundedAt,
-                ]);
+            $isHistorical = $number > 1008;
+            $createdAt  = $isHistorical ? now()->subDays(40 + ($number - 1009) * 2) : now()->subDays(($number % 7) + 2);
+            $refundedAt = $status === 'completed'
+                ? ($isHistorical ? now()->subDays(39 + ($number - 1009) * 2) : now()->subDay())
+                : null;
 
-                $refund->timestamps = false;
-                $refund->created_at = $createdAt;
-                $refund->updated_at = $createdAt;
-                $refund->refunded_at = $refundedAt;
-                $refund->save();
-            }
+            $refund = Refund::updateOrCreate(
+                ['return_id' => $return->id],
+                [
+                    'seller_id'         => $seller->id,
+                    'order_id'          => $return->order_id,
+                    'idempotency_key'   => 'idemp_' . md5('refund_' . $return->id . '_' . $number),
+                    'gateway_reference' => 'PAY-REF-' . (50000 + $number),
+                    'original_amount'   => $amount,
+                    'refund_amount'     => $amount,
+                    'method'            => $method,
+                    'status'            => $status,
+                    'reason'            => $reason,
+                    'failure_reason'    => $failureReason,
+                    'retries_count'     => match ($status) {
+                        'failed'    => 1,
+                        'escalated' => 3,
+                        default     => 0,
+                    },
+                    'refunded_at'       => $refundedAt,
+                ]
+            );
+
+            $refund->timestamps = false;
+            $refund->created_at = $createdAt;
+            $refund->updated_at = $createdAt;
+            $refund->refunded_at = $refundedAt;
+            $refund->save();
         }
     }
 }
