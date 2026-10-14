@@ -15,7 +15,7 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->string('password');
             $table->string('avatar_url')->nullable();
-            $table->enum('role', ['owner', 'operations', 'analyst'])->default('operations');
+            $table->enum('role', ['owner', 'operations', 'analyst','seller'])->default('operations');
             $table->boolean('two_factor_enabled')->default(false);
             $table->enum('two_factor_type', ['sms', 'email'])->nullable();
             $table->text('two_factor_secret')->nullable();

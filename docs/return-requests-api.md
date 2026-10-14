@@ -2,26 +2,21 @@
 
 `GET /api/return-requests`
 
-Lists only the authenticated seller's returns, newest first (`created_at DESC`,
+Lists return requests across all sellers, newest first (`created_at DESC`,
 then `id DESC` for deterministic pagination). Each entry represents one return
 request and includes all its items. There is no viewed-state field in the schema.
 The UI can use the returned `id` for navigation; a details endpoint and
 approve/reject actions are outside this listing change.
 
-## Authentication integration
+## Current scope
 
-This project currently has no seller login endpoint or token package. This route
-uses Laravel's `web` middleware for session cookies and the dedicated `seller`
-session guard backed by `SellerUser`. The authentication feature must establish
-that guard's session after verifying credentials and regenerate the session ID.
-An ordinary `web` user session does not grant access. Suspended/deactivated sellers
-receive 403. No seller ID supplied by the client is used to select the store.
+Authentication and multitenancy are deferred to a later team task. This endpoint
+requires no login, session cookie, or bearer token, and does not filter by seller
+or seller account status. It lists all return requests in the database. A supplied
+`seller_id` is ignored; tenant isolation is not implemented in this version.
 
-The endpoint is therefore ready for an authenticated seller session, but a real
-browser/Postman login flow depends on the team's authentication feature. If the
-team chooses bearer tokens, replace this integration with its agreed guard rather
-than exposing the listing publicly or hardcoding a seller. Feature tests exercise
-both guard authentication and retrieval from a stored session.
+In Postman choose No Auth, set `Accept: application/json`, and send a GET request
+to `http://127.0.0.1:8000/api/return-requests` while the local server is running.
 
 ## Query parameters
 
@@ -83,22 +78,16 @@ Empty lists and pages past the last result return 200 with `items: []` and
 }
 ```
 
-Unauthenticated requests return JSON 401 even without an Accept header. Access
-errors use `success: false`, a message, and `errors: null`. Unexpected server
-exceptions retain the application's existing exception handling.
+Unexpected server exceptions retain the application's existing exception handling.
 
 ## Code walkthrough
 
-1. `routes/api.php` registers the URL and session/authentication middleware.
-2. Laravel's built-in `auth:seller` middleware resolves the seller user; no custom
-   authentication middleware is used. API authentication failures are rendered as
-   JSON by the exception configuration in `bootstrap/app.php`.
-3. `IndexReturnRequestsRequest` authorizes active stores and validates filters
-   before running the controller.
-4. `ReturnRequestController::index` queries that user's seller relationship,
-   eager-loads items to avoid a separate query per return, and paginates results.
-5. `ReturnRequestResource` and `ReturnItemResource` explicitly select output fields.
-6. The shared `ApiResponse` trait supplies the success response envelope.
+1. `routes/api.php` registers the URL in the standard API middleware group.
+2. `IndexReturnRequestsRequest` validates the query filters.
+3. `ReturnRequestController::index` queries return requests, eager-loads items
+   to avoid a separate query per return, and paginates results.
+4. `ReturnRequestResource` and `ReturnItemResource` explicitly select output fields.
+5. The shared `ApiResponse` trait supplies the success response envelope.
 
 No service/repository layer is needed for this single read query. No database
 migrations, seed changes, or changes to the existing default authentication guard

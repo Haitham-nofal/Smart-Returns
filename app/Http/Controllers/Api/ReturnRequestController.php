@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\IndexReturnRequestsRequest;
 use App\Http\Resources\ReturnRequestResource;
+use App\Models\ReturnRequest;
 use Illuminate\Http\JsonResponse;
 
 class ReturnRequestController extends Controller
@@ -14,7 +15,7 @@ class ReturnRequestController extends Controller
         $filters = $request->validated();
         $status = $filters['status'] ?? null;
 
-        $returns = $request->user()->seller->returnRequests()
+        $returns = ReturnRequest::query()
             ->with('items')
             ->when($status, fn ($query) => $query->where('status', $status))
             ->orderByDesc('created_at')

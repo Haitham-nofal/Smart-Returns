@@ -25,6 +25,10 @@ class AuthController extends Controller
         $data = $requset->validated();
 
         $result = $this->auth_service->login($data['email'], $data["password"]);
+
+            if($result === false){
+                return $this->errorResponse("Invalid email or password",401);
+            }
         if ($result['requires_2fa']) {
             return $this->successResponse(
                 $result,

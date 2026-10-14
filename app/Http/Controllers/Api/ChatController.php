@@ -4,104 +4,163 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SendMessageRequest;
+use App\Http\Requests\UpdateMessageRequest;
 use App\Http\Resources\ChatResource;
 use App\Http\Resources\MessageResource;
-use App\Models\Chat;
-use App\Models\ReturnRequest;
 use App\Models\SellerUser;
-use App\Models\User;
 use App\Services\Chat\ChatService;
+use App\Traits\ApiResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class ChatController extends Controller
 {
+    use ApiResponse;
+
     public function __construct(
         private readonly ChatService $chatService
     ) {}
 
     public function openForTicket(
         Request $request,
-        ReturnRequest $ticket
-    ) {
+        string $ticketId
+    ): JsonResponse {
         $actor = $this->actor($request);
 
         $chat = $this->chatService->openForTicket(
             $actor,
-            $ticket
+            $ticketId
         );
 
-        return (new ChatResource($chat))->additional([
-            'success' => true,
-            'message' => 'Chat opened successfully.',
-        ]);
+        return $this->successResponse(
+            data: (new ChatResource($chat))->resolve($request),
+            message: 'Chat opened successfully.'
+        );
     }
 
-    public function indexMessages(Request $request, Chat $chat)
-    {
+    public function indexMessages(
+        Request $request,
+        string $chatId
+    ): JsonResponse {
         $actor = $this->actor($request);
 
         $validated = $request->validate([
-            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'per_page' => [
+                'sometimes',
+                'integer',
+                'min:1',
+                'max:100',
+            ],
         ]);
 
         $messages = $this->chatService->listMessages(
             $actor,
-            $chat,
+            $chatId,
             (int) ($validated['per_page'] ?? 20)
         );
 
-        return MessageResource::collection($messages)->additional([
-            'success' => true,
-            'message' => 'Messages retrieved successfully.',
-        ]);
+        return $this->paginatedResponse(
+            data: MessageResource::collection(
+                $messages->getCollection()
+            )->resolve($request),
+            paginator: $messages,
+            message: 'Messages retrieved successfully.'
+        );
     }
 
     public function storeMessage(
         SendMessageRequest $request,
-        Chat $chat
-    ) {
+        string $chatId
+    ): JsonResponse {
         $actor = $this->actor($request);
 
         $message = $this->chatService->sendMessage(
             $actor,
-            $chat,
+            $chatId,
             $request->validated()
         );
 
-        return (new MessageResource($message))
-            ->additional([
-                'success' => true,
-                'message' => 'Message sent successfully.',
-            ])
-            ->response()
-            ->setStatusCode(201);
+        return $this->successResponse(
+            data: (new MessageResource($message))->resolve($request),
+            message: 'Message sent successfully.',
+            statusCode: Response::HTTP_CREATED
+        );
     }
 
-    public function markAsRead(Request $request, Chat $chat)
-    {
+    public function updateMessage(
+        UpdateMessageRequest $request,
+        string $chatId,
+        string $messageId
+    ): JsonResponse {
         $actor = $this->actor($request);
 
-        $count = $this->chatService->markMessagesAsRead(
+        $message = $this->chatService->updateMessage(
             $actor,
-            $chat
+            $chatId,
+            $messageId,
+            $request->validated()
         );
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Messages marked as read.',
-            'data' => [
-                'updated_count' => $count,
-            ],
-        ]);
+        return $this->successResponse(
+            data: (new MessageResource($message))->resolve($request),
+            message: 'Message updated successfully.'
+        );
     }
 
-    private function actor(Request $request): User|SellerUser
+    public function destroyMessage(
+        Request $request,
+        string $chatId,
+        string $messageId
+    ): JsonResponse {
+        $actor = $this->actor($request);
+
+        $this->chatService->deleteMessage(
+            $actor,
+            $chatId,
+            $messageId
+        );
+
+        return $this->successResponse(
+            data: [
+                'id' => $messageId,
+            ],
+            message: 'Message deleted successfully.'
+        );
+    }
+
+    public function markAsRead(
+        Request $request,
+        string $chatId
+    ): JsonResponse {
+        $actor = $this->actor($request);
+
+        $updatedCount = $this->chatService->markMessagesAsRead(
+            $actor,
+            $chatId
+        );
+
+        return $this->successResponse(
+            data: [
+                'updated_count' => $updatedCount,
+            ],
+            message: 'Messages marked as read.'
+        );
+    }
+
+    private function actor(Request $request): SellerUser
     {
         $actor = $request->user();
 
         abort_unless(
-            $actor instanceof User || $actor instanceof SellerUser,
-            403,
+            $actor !== null,
+            Response::HTTP_UNAUTHORIZED,
+            'Unauthenticated.'
+        );
+
+        abort_unless(
+            $actor instanceof SellerUser,
+            Response::HTTP_FORBIDDEN,
             'Unsupported authenticated user.'
         );
 

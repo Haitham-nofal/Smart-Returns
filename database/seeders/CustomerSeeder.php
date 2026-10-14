@@ -9,6 +9,7 @@ class CustomerSeeder extends Seeder
 {
     public function run(): void
     {
+        // 1. زرع الـ 20 عميلاً الأساسيين المطلوبين لجداول الاستبدال والإرجاع والاختبارات
         $customers = [
             [
                 'id'         => 12001,
@@ -154,6 +155,16 @@ class CustomerSeeder extends Seeder
 
         foreach ($customers as $data) {
             Customer::updateOrCreate(['id' => $data['id']], $data);
+        }
+
+        // 2. إكمال عدد العملاء حتى 50 عميلاً كما هو مطلوب في برانش main
+        $existingCount = Customer::query()->count();
+        $targetCount   = 50;
+
+        if ($existingCount < $targetCount) {
+            Customer::factory()
+                ->count($targetCount - $existingCount)
+                ->create();
         }
     }
 }
