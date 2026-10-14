@@ -12,8 +12,17 @@ class SupportTicket extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['seller_id','assigned_agent_id', 'created_by', 'return_id', 'category', 'subject', 'status', 'rating'];
-
+   protected $fillable = [
+        'seller_id',
+        'assigned_agent_id',
+        'created_by',
+        'return_id',
+        'category',
+        'subject',
+        'description',
+        'status',
+        'rating',
+    ];
     protected $casts = ['rating' => 'integer'];
 
     public function seller(): BelongsTo
@@ -46,4 +55,12 @@ class SupportTicket extends Model
 {
     return $this->hasOne(Chat::class, 'ticket_id');
 }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(
+            TicketAttachment::class,
+            'ticket_id'
+        );
+    }
 }

@@ -5,15 +5,15 @@ namespace App\Services\Support;
 use App\Models\SupportAgent;
 use App\Models\SupportTicket;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+use Throwable;
 
 class SupportTicketService
 {
-    /**
-     * Get tickets.
-     *
-     * Owner can see all tickets.
-     * Other users can see tickets from their own seller only.
-     */
     public function getTickets(
         int $sellerId,
         array $filters = [],
@@ -22,28 +22,19 @@ class SupportTicketService
         return SupportTicket::query()
             ->when(
                 ! $isOwner,
-                fn ($query) => $query->where(
-                    'seller_id',
-                    $sellerId
-                )
+                fn($query) => $query->where('seller_id', $sellerId)
             )
             ->when(
                 $filters['status'] ?? null,
-                fn ($query, $status) => $query->where(
-                    'status',
-                    $status
-                )
+                fn($query, $status) => $query->where('status', $status)
             )
             ->when(
                 $filters['category'] ?? null,
-                fn ($query, $category) => $query->where(
-                    'category',
-                    $category
-                )
+                fn($query, $category) => $query->where('category', $category)
             )
             ->when(
                 $filters['search'] ?? null,
-                fn ($query, $search) => $query->where(
+                fn($query, $search) => $query->where(
                     'subject',
                     'like',
                     "%{$search}%"
@@ -62,108 +53,128 @@ class SupportTicketService
     }
 
     /**
-     * Create a ticket for the authenticated seller.
+     * Get attachments belonging to a support ticket.
      */
+    public function getAttachments(
+        SupportTicket $ticket
+    ): Collection {
+        return $ticket->attachments()
+            ->latest('id')
+            ->get();
+    }
     public function createTicket(
         int $sellerId,
         int $createdBy,
-        array $data
+        array $data,
+        array $attachments = []
     ): SupportTicket {
-        $ticket = SupportTicket::create([
-            'seller_id' => $sellerId,
-            'created_by' => $createdBy,
-            'return_id' => $data['return_id'] ?? null,
-            'category' => $data['category'],
-            'subject' => $data['subject'],
-            'description' => $data['description'] ?? null,
-            'status' => 'open',
-        ]);
+        $storedPaths = [];
 
-        return $this->loadTicket($ticket);
+        try {
+            return DB::transaction(function () use (
+                $sellerId,
+                $createdBy,
+                $data,
+                $attachments,
+                &$storedPaths
+            ): SupportTicket {
+                $ticket = SupportTicket::create([
+                    'seller_id' => $sellerId,
+                    'created_by' => $createdBy,
+                    'return_id' => $data['return_id'] ?? null,
+                    'category' => $data['category'],
+                    'subject' => $data['subject'],
+                    'description' => $data['description'] ?? null,
+                    'status' => 'open',
+                ]);
+
+                foreach ($attachments as $file) {
+                    if (! $file instanceof UploadedFile) {
+                        continue;
+                    }
+
+                    $path = $file->store(
+                        "ticket-attachments/{$ticket->id}",
+                        'public'
+                    );
+
+                    if (! is_string($path)) {
+                        throw new RuntimeException(
+                            'Failed to store ticket attachment.'
+                        );
+                    }
+
+                    $storedPaths[] = $path;
+
+                    $mimeType = $file->getMimeType()
+                        ?: $file->getClientMimeType()
+                        ?: 'application/octet-stream';
+
+                    $originalName = basename(
+                        str_replace(
+                            '\\',
+                            '/',
+                            $file->getClientOriginalName()
+                        )
+                    );
+
+                    $ticket->attachments()->create([
+                        'file_name' => mb_substr($originalName, 0, 255),
+                        'type' => $this->resolveAttachmentType($mimeType),
+                        'path' => $path,
+                        'mime_type' => $mimeType,
+                        'size' => (int) $file->getSize(),
+                    ]);
+                }
+
+                return $this->loadTicket($ticket);
+            });
+        } catch (Throwable $exception) {
+            if ($storedPaths !== []) {
+                Storage::disk('public')->delete($storedPaths);
+            }
+
+            throw $exception;
+        }
     }
 
-    /**
-     * Get one ticket with authorization.
-     */
     public function getTicket(
-        SupportTicket $ticket,
-        int $sellerId,
-        bool $isOwner = false
+        SupportTicket $ticket
     ): SupportTicket {
-        abort_unless(
-            $isOwner || (int) $ticket->seller_id === $sellerId,
-            404
-        );
-
         return $this->loadTicket($ticket);
     }
 
-    /**
-     * Update ordinary ticket fields.
-     */
     public function updateTicket(
         SupportTicket $ticket,
-        int $sellerId,
-        array $data,
-        bool $isOwner = false
+        array $data
     ): SupportTicket {
-        $ticket = $this->getTicket(
-            ticket: $ticket,
-            sellerId: $sellerId,
-            isOwner: $isOwner
-        );
-
         $ticket->update($data);
 
         return $this->loadTicket($ticket->refresh());
     }
 
-    /**
-     * Delete a ticket after checking authorization.
-     */
     public function deleteTicket(
-        SupportTicket $ticket,
-        int $sellerId,
-        bool $isOwner = false
+        SupportTicket $ticket
     ): void {
-        $ticket = $this->getTicket(
-            ticket: $ticket,
-            sellerId: $sellerId,
-            isOwner: $isOwner
-        );
+        $storedPaths = $ticket->attachments()
+            ->pluck('path')
+            ->all();
 
-        $ticket->delete();
+        DB::transaction(function () use ($ticket): void {
+            $ticket->delete();
+        });
+
+        if ($storedPaths !== []) {
+            Storage::disk('public')->delete($storedPaths);
+        }
     }
 
-    /**
-     * Assign or unassign an agent.
-     * Only Owner may perform this operation.
-     */
     public function assignAgent(
         SupportTicket $ticket,
-        int $sellerId,
-        ?int $agentId,
-        bool $isOwner
+        ?int $agentId
     ): SupportTicket {
-        abort_unless($isOwner, 403);
-
-        $ticket = $this->getTicket(
-            ticket: $ticket,
-            sellerId: $sellerId,
-            isOwner: $isOwner
-        );
-
         if ($agentId !== null) {
-            $activeAgentExists = SupportAgent::query()
-                ->whereKey($agentId)
-                ->where('status', 'active')
-                ->exists();
-
-            abort_unless(
-                $activeAgentExists,
-                422,
-                'The selected support agent is not active.'
-            );
+            $this->ensureActiveAgent($agentId);
         }
 
         $ticket->update([
@@ -173,24 +184,10 @@ class SupportTicketService
         return $this->loadTicket($ticket->refresh());
     }
 
-    /**
-     * Update ticket status.
-     * Only Owner may perform this operation.
-     */
     public function updateTicketStatus(
         SupportTicket $ticket,
-        int $sellerId,
-        string $status,
-        bool $isOwner
+        string $status
     ): SupportTicket {
-        abort_unless($isOwner, 403);
-
-        $ticket = $this->getTicket(
-            ticket: $ticket,
-            sellerId: $sellerId,
-            isOwner: $isOwner
-        );
-
         $ticket->update([
             'status' => $status,
         ]);
@@ -198,9 +195,39 @@ class SupportTicketService
         return $this->loadTicket($ticket->refresh());
     }
 
-    /**
-     * Load relations returned by the API.
-     */
+    public function closeTicket(
+        SupportTicket $ticket
+    ): SupportTicket {
+        return $this->updateTicketStatus(
+            ticket: $ticket,
+            status: 'closed'
+        );
+    }
+
+    private function ensureActiveAgent(int $agentId): void
+    {
+        $activeAgentExists = SupportAgent::query()
+            ->whereKey($agentId)
+            ->where('status', 'active')
+            ->exists();
+
+        abort_unless(
+            $activeAgentExists,
+            422,
+            'The selected support agent is not active.'
+        );
+    }
+
+    private function resolveAttachmentType(string $mimeType): string
+    {
+        return match (true) {
+            str_starts_with($mimeType, 'image/') => 'image',
+            str_starts_with($mimeType, 'video/') => 'video',
+            str_starts_with($mimeType, 'audio/') => 'audio',
+            default => 'document',
+        };
+    }
+
     private function loadTicket(
         SupportTicket $ticket
     ): SupportTicket {
@@ -209,6 +236,7 @@ class SupportTicketService
                 'creator:id,name',
                 'seller:id,name',
                 'assignedAgent:id,name,email,avatar_url',
+                'attachments',
             ])
             ->loadCount('messages');
     }
