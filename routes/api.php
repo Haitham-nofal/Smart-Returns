@@ -27,11 +27,11 @@ Route::middleware('auth:api')->group(function () {
     Route::prefix('notifications')->group(function () {
         Route::get('/', [NotificationController::class, 'index']);
         Route::get('/count', [NotificationController::class, 'unreadCount']);
-        Route::patch('/{notification}/read', [NotificationController::class, 'read']);
         Route::patch('/read-all', [NotificationController::class, 'readAll']);
-        Route::delete('/{notification}', [NotificationController::class, 'destroy']);
+        Route::patch('/{notification}/read', [NotificationController::class, 'read']);
         Route::post('/device-token', [NotificationController::class, 'registerDeviceToken']);
         Route::delete('/device-token', [NotificationController::class, 'removeDeviceToken']);
+        Route::delete('/{notification}', [NotificationController::class, 'destroy']);
     });
 
     // Phase 1: Refunds Listing, Export & Details (FR-RF-01, FR-RF-02)
