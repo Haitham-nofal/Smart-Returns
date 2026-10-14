@@ -24,7 +24,11 @@ class SupportTicketResource extends JsonResource
 
             'subject' => $this->subject,
 
-            'description' => $this->description,
+           'description' => $this->description,
+
+'attachments' => TicketAttachmentResource::collection(
+    $this->whenLoaded('attachments')
+),
 
             'status' => $this->status,
 

@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateMessageRequest;
 use App\Http\Resources\ChatResource;
 use App\Http\Resources\MessageResource;
 use App\Models\SellerUser;
+use App\Services\Chat\ChatMessageService;
 use App\Services\Chat\ChatService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -19,17 +20,17 @@ class ChatController extends Controller
     use ApiResponse;
 
     public function __construct(
-        private readonly ChatService $chatService
-    ) {}
+        private readonly ChatService $chatService,
+        private readonly ChatMessageService $chatMessageService
+    ) {
+    }
 
     public function openForTicket(
         Request $request,
         string $ticketId
     ): JsonResponse {
-        $actor = $this->actor($request);
-
         $chat = $this->chatService->openForTicket(
-            $actor,
+            $this->actor($request),
             $ticketId
         );
 
@@ -43,8 +44,6 @@ class ChatController extends Controller
         Request $request,
         string $chatId
     ): JsonResponse {
-        $actor = $this->actor($request);
-
         $validated = $request->validate([
             'per_page' => [
                 'sometimes',
@@ -55,7 +54,7 @@ class ChatController extends Controller
         ]);
 
         $messages = $this->chatService->listMessages(
-            $actor,
+            $this->actor($request),
             $chatId,
             (int) ($validated['per_page'] ?? 20)
         );
@@ -73,10 +72,8 @@ class ChatController extends Controller
         SendMessageRequest $request,
         string $chatId
     ): JsonResponse {
-        $actor = $this->actor($request);
-
-        $message = $this->chatService->sendMessage(
-            $actor,
+        $message = $this->chatMessageService->sendMessage(
+            $this->actor($request),
             $chatId,
             $request->validated()
         );
@@ -93,10 +90,8 @@ class ChatController extends Controller
         string $chatId,
         string $messageId
     ): JsonResponse {
-        $actor = $this->actor($request);
-
-        $message = $this->chatService->updateMessage(
-            $actor,
+        $message = $this->chatMessageService->updateMessage(
+            $this->actor($request),
             $chatId,
             $messageId,
             $request->validated()
@@ -113,10 +108,8 @@ class ChatController extends Controller
         string $chatId,
         string $messageId
     ): JsonResponse {
-        $actor = $this->actor($request);
-
-        $this->chatService->deleteMessage(
-            $actor,
+        $this->chatMessageService->deleteMessage(
+            $this->actor($request),
             $chatId,
             $messageId
         );
@@ -133,10 +126,8 @@ class ChatController extends Controller
         Request $request,
         string $chatId
     ): JsonResponse {
-        $actor = $this->actor($request);
-
         $updatedCount = $this->chatService->markMessagesAsRead(
-            $actor,
+            $this->actor($request),
             $chatId
         );
 

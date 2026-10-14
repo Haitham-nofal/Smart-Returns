@@ -9,12 +9,15 @@ use App\Http\Controllers\Api\SettingsController;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Api\ReturnRequestController;
 use App\Http\Controllers\Api\Support\SupportTicketController;
+use App\Http\Controllers\Api\Support\SupportTicketWorkflowController;
+use App\Http\Controllers\Api\Support\SupportAgentController;
 use App\Http\Controllers\Api\ExchangeController;
 use App\Http\Controllers\Api\RefundController;
 use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\FaqController;
 use App\Http\Controllers\Api\ContactChannelController;
 use App\Http\Controllers\Api\ContactMessageController;
+use App\Http\Controllers\Api\Support\SupportTicketAttachmentController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -90,16 +93,6 @@ Route::middleware('auth:api')
 
 /*
 |--------------------------------------------------------------------------
-| Support Tickets
-|--------------------------------------------------------------------------
-*/
-
-Route::middleware('auth:api')->group(function (): void {
-    Route::apiResource('support', SupportTicketController::class);
-});
-
-/*
-|--------------------------------------------------------------------------
 | Ticket Chat
 |--------------------------------------------------------------------------
 */
@@ -112,43 +105,25 @@ Route::middleware('auth:api')
     ->controller(ChatController::class)
     ->group(function (): void {
         // Open or retrieve a chat for a support ticket
-        Route::post(
-            '/tickets/{ticketId}',
-            'openForTicket'
-        )->name('api.chats.open');
+        Route::post('/tickets/{ticketId}','openForTicket')->name('api.chats.open');
 
         // Retrieve chat messages
-        Route::get(
-            '/{chatId}/messages',
-            'indexMessages'
-        )->name('api.chats.messages.index');
+        Route::get('/{chatId}/messages','indexMessages')->name('api.chats.messages.index');
 
         // Send a message
-        Route::post(
-            '/{chatId}/messages',
-            'storeMessage'
-        )->name('api.chats.messages.store');
+        Route::post('/{chatId}/messages','storeMessage')->name('api.chats.messages.store');
 
         // Mark messages as read
-        Route::post(
-            '/{chatId}/read',
-            'markAsRead'
-        )->name('api.chats.read');
+        Route::post('/{chatId}/read','markAsRead')->name('api.chats.read');
 
         // Update a message
-        Route::patch(
-            '/{chatId}/messages/{messageId}',
-            'updateMessage'
-        )->name('api.chats.messages.update');
+        Route::patch('/{chatId}/messages/{messageId}','updateMessage')->name('api.chats.messages.update');
 
         // Delete a message
-        Route::delete(
-            '/{chatId}/messages/{messageId}',
-            'destroyMessage'
-        )->name('api.chats.messages.destroy');
+        Route::delete('/{chatId}/messages/{messageId}','destroyMessage')->name('api.chats.messages.destroy');
     });
 
-/*
+/* type: support
 |--------------------------------------------------------------------------
 | Support Tickets
 |--------------------------------------------------------------------------
@@ -157,34 +132,24 @@ Route::middleware('auth:api')
 Route::middleware('auth:api')->group(function (): void {
 
     // Active support agents. Owner only.
-    Route::get(
-        '/support-agents',
-        [SupportTicketController::class, 'agents']
-    )->name('api.support-agents.index');
+    Route::get('/support-agents', [SupportAgentController::class, 'index'])->name('api.support-agents.index');
 
     // Assign or unassign an agent.
-    Route::patch(
-        '/support/{support}/assign',
-        [SupportTicketController::class, 'assign']
-    )->name('api.support.assign');
+    Route::patch('/support/{support}/assign', [SupportTicketWorkflowController::class, 'assign'])->name('api.support.assign');
 
     // Change ticket status.
-    Route::patch(
-        '/support/{support}/status',
-        [SupportTicketController::class, 'updateStatus']
-    )->name('api.support.status');
+    Route::patch('/support/{support}/status', [SupportTicketWorkflowController::class, 'updateStatus'])->name('api.support.status');
 
     // Close ticket.
-    Route::patch(
-        '/support/{support}/close',
-        [SupportTicketController::class, 'close']
-    )->name('api.support.close');
+    Route::patch('/support/{support}/close', [SupportTicketWorkflowController::class, 'close'])->name('api.support.close');
+    
+    
+    // Get Attachment for a support ticket.
+    Route::get('support/{support}/attachments',[SupportTicketAttachmentController::class, 'index']);
+
 
     // Existing CRUD endpoints.
-    Route::apiResource(
-        'support',
-        SupportTicketController::class
-    );
+    Route::apiResource('support',SupportTicketController::class);
 });
 
 Route::middleware('auth:api')->group(function (): void {
