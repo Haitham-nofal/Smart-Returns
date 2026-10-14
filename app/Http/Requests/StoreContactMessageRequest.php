@@ -4,6 +4,8 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use App\Enums\Category;
+use Illuminate\Validation\Rule;
 
 class StoreContactMessageRequest extends FormRequest
 {
@@ -28,7 +30,7 @@ class StoreContactMessageRequest extends FormRequest
             'category' => [
                 'required',
                 'string',
-                'in:Returns,Refunds,Reports,Account,Integrations,Billing'
+                Rule::enum(Category::class),
             ],
             'subject' => ['required', 'string', 'max:200'],
             'message' => ['required', 'string', 'max:10000'],

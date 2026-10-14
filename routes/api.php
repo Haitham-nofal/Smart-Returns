@@ -170,7 +170,9 @@ Route::middleware('auth:api')->group(function (): void {
 
     // Contact Channels
     Route ::get('/contact-channels', [ContactChannelController::class, 'index']);
-    
+
+
     // Contact Messages
     Route::post('/contact-messages', [ContactMessageController::class, 'store']);
+    Route ::get('/contact-messages/categories', [ContactMessageController::class, 'getCategories']);
 });
