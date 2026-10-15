@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\Category;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreContactMessageRequest;
 use App\Models\ContactMessage;
@@ -24,6 +25,13 @@ class ContactMessageController extends Controller
 
         return $this->successResponse(
             message: 'Contact message submitted successfully.'
+        );
+    }
+
+    public function getCategories(): JsonResponse
+    {
+        return $this->successResponse(
+            data: Category::cases(),
         );
     }
 }
