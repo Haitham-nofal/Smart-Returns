@@ -19,7 +19,9 @@ class ProfileService
     public function edit(SellerUser $user, array $data): SellerUser
     {
         return DB::transaction(function () use ($user, $data) {
-
+            if(!$data['phone']){
+                throw new RuntimeException("phone is not here");
+            }
             $updateData = [];
 
             if (array_key_exists('name', $data)) {
@@ -38,6 +40,12 @@ class ProfileService
                 );
 
                 $updateData['avatar_url'] = $newAvatar;
+            }
+            if (array_key_exists('password', $data)) {
+                $updateData['password'] = $data['password'];
+            }
+            if (array_key_exists('phone', $data)) {
+                $updateData['phone'] = $data['phone'];
             }
 
             if ($updateData) {

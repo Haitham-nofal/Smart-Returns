@@ -20,8 +20,10 @@ class ProfileResource extends JsonResource
                 'name'=>$this->name,
                 'email'=>$this->email,
                 'seller'=>$this->seller?->name,
+                'phone'=>$this->phone,
                 'avatar_url'=>$this->avatar_url,
-                'role'=>$this->role
+                'role'=>$this->role,
+            
 
             ]
         ];

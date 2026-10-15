@@ -20,6 +20,7 @@ class SellerUser extends Authenticatable implements JWTSubject
         'email',
         'password',
         'avatar_url',
+        'phone',
         'role',
         'two_factor_enabled',
         'two_factor_type',
