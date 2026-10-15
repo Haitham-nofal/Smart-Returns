@@ -5,12 +5,16 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 use PHPOpenSourceSaver\JWTAuth\Contracts\JWTSubject;
+ 
 
 class SellerUser extends Authenticatable implements JWTSubject
 {
-    use HasFactory;
+    use HasApiTokens, HasFactory, Notifiable;
 
     public const UPDATED_AT = null;
 
@@ -41,6 +45,10 @@ class SellerUser extends Authenticatable implements JWTSubject
     {
         return $this->belongsTo(Seller::class);
     }
+    public function sentMessages(): MorphMany
+{
+    return $this->morphMany(Message::class, 'sender');
+}
 
     public function otps(): HasMany
     {
@@ -60,6 +68,11 @@ class SellerUser extends Authenticatable implements JWTSubject
     {
         return $this->hasMany(SupportTicket::class, 'created_by');
     }
+
+    public function deviceTokens(): HasMany
+    {
+        return $this->hasMany(DeviceToken::class);
+    }
     public function getJWTIdentifier()
     {
         return $this->getKey();
@@ -76,4 +89,8 @@ class SellerUser extends Authenticatable implements JWTSubject
     {
         return $this->hasMany(PasswordResetToken::class);
     }
+    public function isOwner(): bool
+{
+    return $this->role === 'owner';
+}
 }

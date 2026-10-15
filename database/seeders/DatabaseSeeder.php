@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
             $this->call([
                 SellerSeeder::class,
                 SellerUserSeeder::class,
+                CustomerSeeder::class,
                 ReturnPolicySeeder::class,
                 ReturnRequestSeeder::class,
                 ReturnItemSeeder::class,
@@ -21,8 +22,8 @@ class DatabaseSeeder extends Seeder
                 OtpSeeder::class,
                 NotificationSeeder::class,
                 StatusEventSeeder::class,
-                SupportTicketSeeder::class,
-                TicketMessageSeeder::class,
+                // SupportTicketSeeder::class,
+                // TicketMessageSeeder::class,
             ]);
         });
     }

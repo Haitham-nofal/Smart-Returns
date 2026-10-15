@@ -30,6 +30,8 @@ class StatusEventSeeder extends Seeder
             1006 => ['received', 'failed', 500],
             1007 => ['rejected', null, 250],
             1008 => ['cancelled', null, 450],
+            1009 => ['refunded', 'completed', 1000],
+            1010 => ['refunded', 'completed', 600],
         ];
 
         foreach ($scenarios as $number => [$status, $refundStatus, $amount]) {

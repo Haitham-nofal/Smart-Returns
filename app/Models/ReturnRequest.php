@@ -21,12 +21,16 @@ class ReturnRequest extends Model
     public const STATUS_CANCELLED = 'cancelled';
 
     protected $fillable = [
-        'seller_id', 'policy_id', 'order_id', 'buyer_id', 'rma_no', 'status',
+        'seller_id', 'policy_id', 'order_id', 'order_date', 'buyer_id', 'rma_no', 'status',
         'reason_code', 'reason_text', 'rejection_reason', 'buyer_notes', 'evidence',
         'sla_due_at',
     ];
 
-    protected $casts = ['evidence' => 'array', 'sla_due_at' => 'datetime'];
+    protected $casts = [
+        'evidence'   => 'array',
+        'sla_due_at' => 'datetime',
+        'order_date' => 'datetime',
+    ];
 
     public function seller(): BelongsTo
     {
@@ -38,6 +42,10 @@ class ReturnRequest extends Model
         return $this->belongsTo(ReturnPolicy::class, 'policy_id');
     }
 
+    public function chat(): HasOne
+{
+    return $this->hasOne(Chat::class, 'ticket_id');
+}
     public function items(): HasMany
     {
         return $this->hasMany(ReturnItem::class, 'return_id');
@@ -51,6 +59,11 @@ class ReturnRequest extends Model
     public function supportTickets(): HasMany
     {
         return $this->hasMany(SupportTicket::class, 'return_id');
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class, 'buyer_id');
     }
 
     public function statusEvents(): HasMany

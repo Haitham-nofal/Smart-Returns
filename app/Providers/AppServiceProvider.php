@@ -14,7 +14,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(
+            \App\Repositories\Contracts\RefundRepositoryInterface::class,
+            \App\Repositories\Eloquent\RefundRepository::class
+        );
+
+        $this->app->bind(
+            \App\Repositories\Contracts\ExchangeRequestRepositoryInterface::class,
+            \App\Repositories\Eloquent\ExchangeRequestRepository::class
+        );
     }
 
     /**
@@ -22,6 +30,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Models\Refund::class,
+            \App\Policies\RefundPolicy::class
+        );
   RateLimiter::for('login', function (Request $request) {
         return Limit::perMinute(5)
             ->by(strtolower($request->input('email', '')));

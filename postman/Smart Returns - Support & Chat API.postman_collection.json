@@ -1,0 +1,801 @@
+{
+  "info": {
+    "_postman_id": "d00cc706-9e4b-47ee-b352-d0c6e6bb38b7",
+    "name": "Smart Returns - Support & Chat API",
+    "description": "Laravel 12 support ticket, workflow, attachment, chat, and message endpoints confirmed in routes/api.php. Select the matching environment, set email/password for a seller-user account, and send Login. Login stores jwt_token automatically when access_token is returned. Owner-only endpoints require an Owner account. For ticket/message file uploads, select local files in the form-data rows; Postman supplies the multipart boundary.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "39137458",
+    "_collection_link": "https://go.postman.co/collection/39137458-d00cc706-9e4b-47ee-b352-d0c6e6bb38b7?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Support Tickets",
+      "item": [
+        {
+          "name": "List tickets",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/support?status=open&category=returns&search=order&per_page=20&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "support"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "open",
+                  "description": "Optional: open, in_progress, awaiting_seller, resolved, closed."
+                },
+                {
+                  "key": "category",
+                  "value": "returns",
+                  "description": "Optional: orders, returns, refunds, account."
+                },
+                {
+                  "key": "search",
+                  "value": "order",
+                  "description": "Optional subject substring."
+                },
+                {
+                  "key": "per_page",
+                  "value": "20",
+                  "description": "Optional integer 1-100."
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Laravel paginator page number."
+                }
+              ]
+            },
+            "description": "**Purpose:** Return a paginated list of support tickets.\n\n**When to use it:** Populate a seller's ticket list or, as Owner, review tickets across sellers.\n\n**Authentication:** JWT {{bearer_token}}; environment variable `jwt_token`.\n\n**URL and parameters:** `GET {{base_url}}/api/support`. Optional query parameters: `status` (`open`, `in_progress`, `awaiting_seller`, `resolved`, `closed`); `category` (`orders`, `returns`, `refunds`, `account`); `search` (subject substring, max 255 characters); `per_page` (integer 1-100); `page` (positive paginator page number). Sellers see only their own tickets; Owner sees all.\n\n**Request body:** None.\n\n**Content-Type:** No request body; send `Accept: application/json`.\n\n**What happens in the backend:** Applies supplied status/category/subject filters, eager-loads creator/seller/assigned agent and message counts, sorts newest first, and paginates.\n\n**Successful response:** HTTP 200, `{success, message, data: {tickets: [...], pagination: {...}}}`. Ticket resources include existing ticket fields; pagination includes `current_page`, `per_page`, `total`, `last_page`, `pages`, `from`, `to`, `prev_page_url`, and `next_page_url`.\n\n**Possible errors:** 401 missing/invalid JWT; 403 user is not permitted to view tickets; 422 invalid filter or pagination values."
+          },
+          "response": []
+        },
+        {
+          "name": "Create ticket (with optional attachments)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "category",
+                  "value": "returns",
+                  "type": "text"
+                },
+                {
+                  "key": "subject",
+                  "value": "Return label is unavailable",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "The return was approved but I cannot download the label.",
+                  "type": "text"
+                },
+                {
+                  "key": "return_id",
+                  "value": "{{return_id}}",
+                  "type": "text",
+                  "disabled": true
+                },
+                {
+                  "key": "attachments[]",
+                  "type": "file",
+                  "description": "Optional; use attachments[] for the array, choose up to five allowed files, each no larger than 10 MB.",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/support",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "support"
+              ]
+            },
+            "description": "**Purpose:** Create a support ticket, optionally with ticket attachments.\n\n**When to use it:** A SellerUser needs support about an order, return, refund, or account issue.\n\n**Authentication:** JWT {{bearer_token}}; environment variable `jwt_token`.\n\n**URL and parameters:** `POST {{base_url}}/api/support`; no path or query parameters.\n\n**Request body:** `multipart/form-data`. `category` (string, required; `orders`, `returns`, `refunds`, or `account`); `subject` (string, required, max 255); `description` (string, optional, nullable, max 10,000); `return_id` (integer, optional, nullable, must exist in `return_requests`); `attachments[]` (file array on the wire, optional, max 5; each max 10 MB; extensions jpg, jpeg, png, webp, mp4, mov, mp3, wav, pdf, doc, docx, xls, xlsx, txt). The backend validates the resulting `attachments` array. Select files in Postman for upload.\n\n**Content-Type:** `multipart/form-data`; Postman adds the required boundary automatically.\n\n**What happens in the backend:** Creates a ticket with status `open` for the authenticated user's seller, saves the description, stores uploaded files on the `public` disk under `ticket-attachments/{ticketId}`, and creates attachment records. File storage is cleaned up if the database transaction fails.\n\n**Successful response:** HTTP 201, `{success, message, data}` where `data` is a SupportTicketResource including description, attachment metadata/URLs, status, seller, creator, and assigned agent when loaded.\n\n**Possible errors:** 401 unauthenticated; 403 user cannot create a seller ticket; 422 invalid category/subject/return ID or attachment count/type/size."
+          },
+          "response": []
+        },
+        {
+          "name": "Get ticket",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/support/{{ticket_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "{{ticket_id}}"
+              ]
+            },
+            "description": "**Purpose:** Retrieve one ticket and its loaded relationships.\n\n**When to use it:** Open ticket details, including its attachments and assignment.\n\n**Authentication:** JWT {{bearer_token}}; environment variable `jwt_token`.\n\n**URL and parameters:** `GET {{base_url}}/api/support/{{ticket_id}}`; path parameter `ticket_id` is the support ticket primary key. No query parameters.\n\n**Request body:** None.\n\n**Content-Type:** No request body; send `Accept: application/json`.\n\n**What happens in the backend:** Authorizes ticket access, loads creator, seller, assigned agent, attachments, and message count, then serializes the SupportTicketResource.\n\n**Successful response:** HTTP 200, `{success, message, data}`. `data` includes id, seller/creator/agent IDs, return ID, category, subject, description, attachments, status, priority, rating, messages_count, loaded relationship summaries, and timestamps. Attachment entries include file name, type, MIME type, size, URL, and creation time.\n\n**Possible errors:** 401 unauthenticated; 403 another seller's ticket; 404 ticket not found; 422 malformed route ID."
+          },
+          "response": []
+        },
+        {
+          "name": "Update ticket",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"Return label is still unavailable\",\n  \"description\": \"I retried and still cannot download the label.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/support/{{ticket_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "{{ticket_id}}"
+              ]
+            },
+            "description": "**Purpose:** Update supported ticket details.\n\n**When to use it:** A ticket owner needs to revise its subject, description, category, or associated return.\n\n**Authentication:** JWT {{bearer_token}}; environment variable `jwt_token`.\n\n**URL and parameters:** `PATCH {{base_url}}/api/support/{{ticket_id}}`; `ticket_id` is the support ticket primary key. No query parameters. PUT is also registered for this resource.\n\n**Request body:** JSON object containing any supported optional fields: `category` (string; `orders`, `returns`, `refunds`, `account`); `subject` (string, max 255); `description` (string or null, max 10,000); `return_id` (integer or null, must exist in `return_requests`). At least one may be supplied; attachments are accepted on create only.\n\n**Content-Type:** `application/json`.\n\n**What happens in the backend:** Authorizes access to the ticket, updates only supplied fields, reloads the ticket relationships and message count, and returns the resource.\n\n**Successful response:** HTTP 200, `{success, message, data}` containing the updated SupportTicketResource.\n\n**Possible errors:** 401 unauthenticated; 403 another seller's ticket; 404 missing ticket; 422 invalid supplied field or return ID."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete ticket",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/support/{{ticket_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "{{ticket_id}}"
+              ]
+            },
+            "description": "**Purpose:** Delete a support ticket.\n\n**When to use it:** Remove an accessible ticket when the application workflow allows deletion.\n\n**Authentication:** JWT {{bearer_token}}; environment variable `jwt_token`.\n\n**URL and parameters:** `DELETE {{base_url}}/api/support/{{ticket_id}}`; `ticket_id` is the support ticket primary key. No query parameters.\n\n**Request body:** None.\n\n**Content-Type:** No request body; send `Accept: application/json`.\n\n**What happens in the backend:** Authorizes the ticket, reads attachment paths, deletes the ticket within a database transaction (attachment rows cascade), then deletes the stored public-disk files after the transaction commits.\n\n**Successful response:** HTTP 200, `{success: true, message: \"Ticket deleted successfully\", data: null}`.\n\n**Possible errors:** 401 unauthenticated; 403 another seller's ticket; 404 ticket not found."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Ticket Workflow",
+      "item": [
+        {
+          "name": "Assign or unassign support agent",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assigned_agent_id\": {{support_agent_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/support/{{ticket_id}}/assign",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "{{ticket_id}}",
+                "assign"
+              ]
+            },
+            "description": "**Purpose:** Assign an active support agent to a ticket or remove its assignment.\n\n**When to use it:** An Owner routes a ticket to an agent or sets it back to unassigned.\n\n**Authentication:** JWT {{bearer_token}}; environment variable `jwt_token`; Owner role required.\n\n**URL and parameters:** `PATCH {{base_url}}/api/support/{{ticket_id}}/assign`; `ticket_id` is the support ticket primary key. No query parameters.\n\n**Request body:** JSON object. `assigned_agent_id` is required and must be an integer identifying an active `support_agents` row, or `null` to unassign. Example: `1` or `null`.\n\n**Content-Type:** `application/json`.\n\n**What happens in the backend:** Authorizes the Owner, verifies that a non-null agent is active, updates the ticket assignment, reloads relationships, and returns the ticket.\n\n**Successful response:** HTTP 200, `{success, message, data}` containing SupportTicketResource with `assigned_agent_id` and `assigned_to`.\n\n**Possible errors:** 401 unauthenticated; 403 non-Owner; 404 ticket not found; 422 missing/invalid/inactive agent ID."
+          },
+          "response": []
+        },
+        {
+          "name": "Update ticket status",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"in_progress\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/support/{{ticket_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "{{ticket_id}}",
+                "status"
+              ]
+            },
+            "description": "**Purpose:** Change a ticket's workflow status.\n\n**When to use it:** An Owner moves a ticket to a supported workflow state.\n\n**Authentication:** JWT {{bearer_token}}; environment variable `jwt_token`; Owner role required.\n\n**URL and parameters:** `PATCH {{base_url}}/api/support/{{ticket_id}}/status`; `ticket_id` is the support ticket primary key. No query parameters.\n\n**Request body:** JSON object. `status` (string, required): `open`, `in_progress`, `awaiting_seller`, `resolved`, or `closed`. Example `in_progress`.\n\n**Content-Type:** `application/json`.\n\n**What happens in the backend:** Authorizes the Owner, stores the requested status, reloads ticket relationships, and returns the ticket resource.\n\n**Successful response:** HTTP 200, `{success, message, data}` containing SupportTicketResource with the new status.\n\n**Possible errors:** 401 unauthenticated; 403 non-Owner; 404 ticket not found; 422 missing or unsupported status."
+          },
+          "response": []
+        },
+        {
+          "name": "Close ticket",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/support/{{ticket_id}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "{{ticket_id}}",
+                "close"
+              ]
+            },
+            "description": "**Purpose:** Set a ticket's status to `closed`.\n\n**When to use it:** An Owner closes a ticket after its support workflow is complete.\n\n**Authentication:** JWT {{bearer_token}}; environment variable `jwt_token`; Owner role required.\n\n**URL and parameters:** `PATCH {{base_url}}/api/support/{{ticket_id}}/close`; `ticket_id` is the support ticket primary key. No query parameters.\n\n**Request body:** None.\n\n**Content-Type:** No request body; send `Accept: application/json`.\n\n**What happens in the backend:** Authorizes the Owner and delegates to the ticket status update with the existing `closed` status, then reloads ticket relationships.\n\n**Successful response:** HTTP 200, `{success, message, data}` containing SupportTicketResource with `status: closed`.\n\n**Possible errors:** 401 unauthenticated; 403 non-Owner; 404 ticket not found."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Support Agents",
+      "item": [
+        {
+          "name": "List active support agents",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/support-agents",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "support-agents"
+              ]
+            },
+            "description": "**Purpose:** List active support agents available for assignment.\n\n**When to use it:** An Owner needs valid agent IDs before assigning a ticket.\n\n**Authentication:** JWT {{bearer_token}}; environment variable `jwt_token`; Owner role required.\n\n**URL and parameters:** `GET {{base_url}}/api/support-agents`; no path or query parameters.\n\n**Request body:** None.\n\n**Content-Type:** No request body; send `Accept: application/json`.\n\n**What happens in the backend:** SupportAgentService selects agents with status `active`, ordered by name, returning id, name, email, and avatar_url.\n\n**Successful response:** HTTP 200, `{success, message, data: {agents: [...]}}`.\n\n**Possible errors:** 401 unauthenticated; 403 non-Owner."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Ticket Attachments",
+      "item": [
+        {
+          "name": "List ticket attachments",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/support/{{ticket_id}}/attachments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "{{ticket_id}}",
+                "attachments"
+              ]
+            },
+            "description": "**Purpose:** Retrieve the attachment records associated with one ticket.\n\n**When to use it:** Load the ticket's uploaded files separately from the ticket detail response.\n\n**Authentication:** JWT {{bearer_token}}; environment variable `jwt_token`. The ticket policy permits its seller and Owner.\n\n**URL and parameters:** `GET {{base_url}}/api/support/{{ticket_id}}/attachments`; `ticket_id` is the support ticket primary key. No query parameters.\n\n**Request body:** None.\n\n**Content-Type:** No request body; send `Accept: application/json`.\n\n**What happens in the backend:** Authorizes access to the ticket, loads its attachment rows newest first, and generates public-disk URLs.\n\n**Successful response:** HTTP 200, `{success, message, data: {attachments: [...]}}`; each item contains id, file_name, type, mime_type, size, url, and created_at.\n\n**Possible errors:** 401 unauthenticated; 403 another seller's ticket; 404 ticket not found."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Chat",
+      "item": [
+        {
+          "name": "Open or retrieve ticket chat",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chats/tickets/{{ticket_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chats",
+                "tickets",
+                "{{ticket_id}}"
+              ]
+            },
+            "description": "**Purpose:** Open the existing chat for a support ticket or create it if none exists.\n\n**When to use it:** Start or resume the conversation for an accessible support ticket.\n\n**Authentication:** JWT {{bearer_token}}; environment variable `jwt_token`. Owner can access all tickets; other SellerUsers can access only their seller's tickets.\n\n**URL and parameters:** `POST {{base_url}}/api/chats/tickets/{{ticket_id}}`; path parameter `ticket_id` is the support ticket primary key. No query parameters.\n\n**Request body:** None.\n\n**Content-Type:** No request body; send `Accept: application/json`.\n\n**What happens in the backend:** ChatAccessService verifies access, then ChatService retrieves or creates the unique chat for that ticket and loads its ticket summary.\n\n**Successful response:** HTTP 200, `{success, message, data}` containing `id`, `ticket_id`, `last_message`, `last_message_at`, timestamps, and ticket summary.\n\n**Possible errors:** 401 unauthenticated; 404 ticket not found or outside the caller's seller scope."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Chat Messages",
+      "item": [
+        {
+          "name": "List chat messages",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chats/{{chat_id}}/messages?per_page=20&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chats",
+                "{{chat_id}}",
+                "messages"
+              ],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "20",
+                  "description": "Optional integer from 1 to 100; defaults to 20."
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Laravel paginator page number."
+                }
+              ]
+            },
+            "description": "**Purpose:** Retrieve a page of chat messages with sender and attachment metadata.\n\n**When to use it:** Display or paginate a conversation after opening its ticket chat.\n\n**Authentication:** JWT {{bearer_token}}; environment variable `jwt_token`; chat must belong to an accessible ticket.\n\n**URL and parameters:** `GET {{base_url}}/api/chats/{{chat_id}}/messages`; `chat_id` is the chat primary key. Optional `per_page` integer 1-100 (default 20) and standard paginator `page`.\n\n**Request body:** None.\n\n**Content-Type:** No request body; send `Accept: application/json`.\n\n**What happens in the backend:** Checks chat/ticket access, eager-loads sender and attachments, sorts messages newest first, and paginates. Attachment URLs use the configured `public` disk.\n\n**Successful response:** HTTP 200, `{success, message, data: [...], meta: {current_page, last_page, per_page, total}}`. Message entries include id, chat_id, sender summary, type, body, read_at, created_at, and loaded attachments with id/type/url/MIME type/size.\n\n**Possible errors:** 401 unauthenticated; 404 missing chat or ticket outside seller scope; 422 invalid `per_page`."
+          },
+          "response": []
+        },
+        {
+          "name": "Send text message",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Can you help me with this return?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/chats/{{chat_id}}/messages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chats",
+                "{{chat_id}}",
+                "messages"
+              ]
+            },
+            "description": "**Purpose:** Send a text message to a chat.\n\n**When to use it:** A seller or Owner sends a text-only update in an accessible ticket conversation.\n\n**Authentication:** JWT {{bearer_token}}; environment variable `jwt_token`.\n\n**URL and parameters:** `POST {{base_url}}/api/chats/{{chat_id}}/messages`; `chat_id` is the chat primary key. No query parameters.\n\n**Request body:** JSON object. `body` (string, required when no attachments are sent, max 5,000 characters); example shown.\n\n**Content-Type:** `application/json`. To send files instead or together with text, use Send message with attachments.\n\n**What happens in the backend:** Confirms chat access, creates the message, updates chat `last_message` and `last_message_at`, commits the database transaction, then broadcasts the existing `message.sent` event to private `chat.{chatId}`.\n\n**Successful response:** HTTP 201, `{success, message, data}` containing the message and loaded sender/attachments.\n\n**Possible errors:** 401 unauthenticated; 404 chat not found or outside seller scope; 422 missing/oversized body or invalid attachments."
+          },
+          "response": []
+        },
+        {
+          "name": "Send message with attachments",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "body",
+                  "value": "Here are the requested photos.",
+                  "type": "text"
+                },
+                {
+                  "key": "attachments[]",
+                  "type": "file",
+                  "description": "Use attachments[] for the array; choose up to five files, each max 10 MB.",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/chats/{{chat_id}}/messages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chats",
+                "{{chat_id}}",
+                "messages"
+              ]
+            },
+            "description": "**Purpose:** Send a message containing one or more files, optionally with text.\n\n**When to use it:** Attach evidence or documents to an accessible chat message.\n\n**Authentication:** JWT {{bearer_token}}; environment variable `jwt_token`.\n\n**URL and parameters:** `POST {{base_url}}/api/chats/{{chat_id}}/messages`; `chat_id` is the chat primary key. No query parameters.\n\n**Request body:** `multipart/form-data`. `body` (string, optional when files are present, max 5,000); `attachments[]` (file array on the wire, required if body is empty, 1-5 files, max 10 MB each). The backend validates the resulting `attachments` array. Allowed extensions: jpg, jpeg, png, webp, mp4, mov, mp3, wav, pdf, doc, docx, xls, xlsx, txt. Select local files in the `attachments[]` row.\n\n**Content-Type:** `multipart/form-data`; Postman adds the boundary automatically.\n\n**What happens in the backend:** Saves the message and attachment records transactionally on the `public` disk under `chat-attachments`, updates the chat preview to text or `[Attachment]`, then broadcasts `message.sent` after persistence. Stored files are cleaned up if the transaction fails.\n\n**Successful response:** HTTP 201, `{success, message, data}`; `data.attachments` contains id, type, public URL, MIME type, and size.\n\n**Possible errors:** 401 unauthenticated; 404 chat inaccessible/not found; 422 absent body and attachments, more than five files, unsupported extension, or a file over 10 MB."
+          },
+          "response": []
+        },
+        {
+          "name": "Mark incoming messages as read",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chats/{{chat_id}}/read",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chats",
+                "{{chat_id}}",
+                "read"
+              ]
+            },
+            "description": "**Purpose:** Mark unread messages sent by other participants as read.\n\n**When to use it:** The conversation is opened or viewed and incoming messages should be acknowledged.\n\n**Authentication:** JWT {{bearer_token}}; environment variable `jwt_token`; chat must belong to an accessible ticket.\n\n**URL and parameters:** `POST {{base_url}}/api/chats/{{chat_id}}/read`; `chat_id` is the chat primary key. No query parameters.\n\n**Request body:** None.\n\n**Content-Type:** No request body; send `Accept: application/json`.\n\n**What happens in the backend:** Updates `read_at` only where it is null and sender type/id differ from the current SellerUser, so the caller's own messages are not marked read.\n\n**Successful response:** HTTP 200, `{success, message, data: {updated_count: integer}}`.\n\n**Possible errors:** 401 unauthenticated; 404 chat not found or outside seller scope."
+          },
+          "response": []
+        },
+        {
+          "name": "Update own text message",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Updated message text\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/chats/{{chat_id}}/messages/{{message_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chats",
+                "{{chat_id}}",
+                "messages",
+                "{{message_id}}"
+              ]
+            },
+            "description": "**Purpose:** Edit the text body of a message sent by the authenticated user.\n\n**When to use it:** Correct or clarify a text message that belongs to the caller. Attachment-only messages cannot be edited as text.\n\n**Authentication:** JWT {{bearer_token}}; environment variable `jwt_token`. Only the message sender can update it.\n\n**URL and parameters:** `PATCH {{base_url}}/api/chats/{{chat_id}}/messages/{{message_id}}`; `chat_id` and `message_id` are their respective primary keys. No query parameters.\n\n**Request body:** JSON object. `body` (string, required, max 5,000 characters).\n\n**Content-Type:** `application/json`.\n\n**What happens in the backend:** Checks chat access and message ownership, rejects messages with blank body, saves the trimmed text, updates `last_message` if this is the latest message, and broadcasts the existing `message.updated` event after the update.\n\n**Successful response:** HTTP 200, `{success, message, data}` containing the updated message resource.\n\n**Possible errors:** 401 unauthenticated; 403 caller did not send this message; 404 chat/message missing or chat outside seller scope; 422 invalid body or attachment-only message."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete own message",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/chats/{{chat_id}}/messages/{{message_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chats",
+                "{{chat_id}}",
+                "messages",
+                "{{message_id}}"
+              ]
+            },
+            "description": "**Purpose:** Delete a message sent by the authenticated user.\n\n**When to use it:** Remove the caller's own message from an accessible conversation.\n\n**Authentication:** JWT {{bearer_token}}; environment variable `jwt_token`. Only the message sender can delete it.\n\n**URL and parameters:** `DELETE {{base_url}}/api/chats/{{chat_id}}/messages/{{message_id}}`; `chat_id` and `message_id` are their respective primary keys. No query parameters.\n\n**Request body:** None.\n\n**Content-Type:** No request body; send `Accept: application/json`.\n\n**What happens in the backend:** Checks access and ownership, deletes attachment records and message transactionally, recalculates `last_message` and `last_message_at` if the deleted message was latest, broadcasts `message.deleted`, then removes attachment files from the public disk.\n\n**Successful response:** HTTP 200, `{success, message, data: {id: deleted message ID}}`.\n\n**Possible errors:** 401 unauthenticated; 403 caller did not send this message; 404 chat/message missing or chat outside seller scope."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
