@@ -33,6 +33,7 @@ class SupportTicketResource extends JsonResource
             'status' => $this->status,
 
             'priority' => $this->priority,
+            'type' => $this->type,
 
             'rating' => $this->rating,
 

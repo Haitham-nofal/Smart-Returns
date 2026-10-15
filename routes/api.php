@@ -73,6 +73,14 @@ Route::middleware('auth:api')->prefix('user')->group(function () {
 Route::get('/overview', [OverviewController::class, 'getOverview']);
 Route::get('settings/return-policies', [SettingsController::class, 'show']);
 
+
+
+Route::middleware('auth:api')->prefix('settings/policies')->group(function () {
+    Route::post('/documents/{type}', [SettingsController::class, 'updateDocument',]);
+});
+
+
+
 Route::get('/return-requests', [ReturnRequestController::class, 'index'])->name('api.return-requests.index');
 
 //##================analysis_api======================##
@@ -98,29 +106,30 @@ Route::middleware('auth:api')
 */
 
 
- 
+
+
 
 Route::middleware('auth:api')
     ->prefix('chats')
     ->controller(ChatController::class)
     ->group(function (): void {
         // Open or retrieve a chat for a support ticket
-        Route::post('/tickets/{ticketId}','openForTicket')->name('api.chats.open');
+        Route::post('/tickets/{ticketId}', 'openForTicket')->name('api.chats.open');
 
         // Retrieve chat messages
-        Route::get('/{chatId}/messages','indexMessages')->name('api.chats.messages.index');
+        Route::get('/{chatId}/messages', 'indexMessages')->name('api.chats.messages.index');
 
         // Send a message
-        Route::post('/{chatId}/messages','storeMessage')->name('api.chats.messages.store');
+        Route::post('/{chatId}/messages', 'storeMessage')->name('api.chats.messages.store');
 
         // Mark messages as read
-        Route::post('/{chatId}/read','markAsRead')->name('api.chats.read');
+        Route::post('/{chatId}/read', 'markAsRead')->name('api.chats.read');
 
         // Update a message
-        Route::patch('/{chatId}/messages/{messageId}','updateMessage')->name('api.chats.messages.update');
+        Route::patch('/{chatId}/messages/{messageId}', 'updateMessage')->name('api.chats.messages.update');
 
         // Delete a message
-        Route::delete('/{chatId}/messages/{messageId}','destroyMessage')->name('api.chats.messages.destroy');
+        Route::delete('/{chatId}/messages/{messageId}', 'destroyMessage')->name('api.chats.messages.destroy');
     });
 
 /* type: support
@@ -142,14 +151,15 @@ Route::middleware('auth:api')->group(function (): void {
 
     // Close ticket.
     Route::patch('/support/{support}/close', [SupportTicketWorkflowController::class, 'close'])->name('api.support.close');
-    
-    
+    Route::patch('/support-tickets/{support}/details',[SupportTicketWorkflowController::class, 'updateDetails']);
+
+
     // Get Attachment for a support ticket.
-    Route::get('support/{support}/attachments',[SupportTicketAttachmentController::class, 'index']);
+    Route::get('support/{support}/attachments', [SupportTicketAttachmentController::class, 'index']);
 
 
     // Existing CRUD endpoints.
-    Route::apiResource('support',SupportTicketController::class);
+    Route::apiResource('support', SupportTicketController::class);
 });
 
 Route::middleware('auth:api')->group(function (): void {
@@ -158,10 +168,10 @@ Route::middleware('auth:api')->group(function (): void {
     Route::get('/faqs', [FaqController::class, 'index']);
 
     // Contact Channels
-    Route ::get('/contact-channels', [ContactChannelController::class, 'index']);
+    Route::get('/contact-channels', [ContactChannelController::class, 'index']);
 
 
     // Contact Messages
     Route::post('/contact-messages', [ContactMessageController::class, 'store']);
-    Route ::get('/contact-messages/categories', [ContactMessageController::class, 'getCategories']);
+    Route::get('/contact-messages/categories', [ContactMessageController::class, 'getCategories']);
 });
