@@ -6,6 +6,7 @@ use App\Models\Otp;
 use App\Models\SellerUser;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
@@ -42,7 +43,7 @@ class ProfileService
                 $updateData['avatar_url'] = $newAvatar;
             }
             if (array_key_exists('password', $data)) {
-                $updateData['password'] = $data['password'];
+                $updateData['password'] = Hash::make($data['password']);
             }
             if (array_key_exists('phone', $data)) {
                 $updateData['phone'] = $data['phone'];
