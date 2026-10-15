@@ -20,22 +20,28 @@ class RefundListResource extends JsonResource
             // Row Identifier (Used for Action links: View Details)
             'id'            => $this->id,
 
-            // Column 1: Order Id
-            'order_id'      => $this->order_id,
+            // Column 1: Order Id (Formatted as #ORD...)
+            'order_id'      => str_starts_with((string) $this->order_id, '#ORD') 
+                ? (string) $this->order_id 
+                : '#ORD' . $this->order_id,
+            'order_number'  => str_starts_with((string) $this->order_id, '#ORD') 
+                ? (string) $this->order_id 
+                : '#ORD' . $this->order_id,
 
             // Column 2: Order Date
             'order_date'    => $this->returnRequest?->order_date?->format('M d, Y'),
 
             // Column 3: Customer (Avatar + Name + Email)
             'customer'      => [
-                'id'         => $customer?->id ,
-                'name'       => $customer->name ,
+                'id'         => $customer?->id,
+                'name'       => $customer?->name,
                 'email'      => $customer?->email,
                 'avatar_url' => $customer?->avatar_url,
             ],
 
-            // Column 4: Refund Reason
-            'refund_reason' => $this->reason,
+            // Column 4: Refund Reason (With Fallback to Return Reason)
+            'refund_reason' => $this->reason 
+                ?? ($this->returnRequest?->reason_text ?: ($this->returnRequest?->reason_code ? ucwords(str_replace('_', ' ', $this->returnRequest->reason_code)) : 'Standard Return')),
            
             // Column 5: Refund Amount
             'refund_amount' => (float) $this->refund_amount,
