@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\SellerUser;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -26,6 +27,8 @@ class EditProfileRequest extends FormRequest
         return [
             'name' => ['sometimes', 'string'],
             'avatar' => ['sometimes','nullable','image','mimes:jpg,jpeg,png','max:5120'],
+            'password'=>['sometimes','string'],
+            'phone'=>['sometimes','string',Rule::unique(SellerUser::class,'phone')->ignore($this->user()->id)]
 
         ];
     }
