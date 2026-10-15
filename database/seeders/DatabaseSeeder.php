@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
                 OtpSeeder::class,
                 NotificationSeeder::class,
                 StatusEventSeeder::class,
+                SupportAgentSeeder::class,
                 // SupportTicketSeeder::class,
                 // TicketMessageSeeder::class,
             ]);

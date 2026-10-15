@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Support;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Support\AssignSupportTicketRequest;
+use App\Http\Requests\Support\UpdateSupportTicketDetailsRequest;
 use App\Http\Requests\Support\UpdateSupportTicketStatusRequest;
 use App\Http\Resources\Support\SupportTicketResource;
 use App\Models\SupportTicket;
@@ -57,6 +58,25 @@ class SupportTicketWorkflowController extends Controller
             'Ticket status updated successfully'
         );
     }
+
+    
+public function updateDetails(
+    UpdateSupportTicketDetailsRequest $request,
+    SupportTicket $support
+): JsonResponse {
+    Gate::authorize('updateStatus', $support);
+
+    $ticket = $this->supportTicketService->updateTicketDetails(
+        ticket: $support,
+        data: $request->validated()
+    );
+
+    return $this->successResponse(
+        new SupportTicketResource($ticket),
+        'Support ticket details updated successfully'
+    );
+}
+
 
     public function close(
         Request $request,

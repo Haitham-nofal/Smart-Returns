@@ -52,6 +52,22 @@ class SupportTicketService
             );
     }
 
+
+
+
+
+    
+public function updateTicketDetails(
+    SupportTicket $ticket,
+    array $data
+): SupportTicket {
+    $ticket->fill($data);
+    $ticket->save();
+
+    return $ticket->refresh();
+}
+
+
     /**
      * Get attachments belonging to a support ticket.
      */

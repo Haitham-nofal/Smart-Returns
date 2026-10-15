@@ -22,6 +22,8 @@ class SupportTicket extends Model
         'description',
         'status',
         'rating',
+        'type',
+    'priority',
     ];
     protected $casts = ['rating' => 'integer'];
 
